@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Floor Plan · Namma Space</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.19.0/dist/tabler-icons.min.css">
+<style>
+  :root {
+    --teal-950: #061d21; --teal-900: #08262b; --teal-800: #0f3d44; --teal-700: #145058;
+    --green: #2bb673; --green-light: #7df0b5; --mint: #ddf3ea; --blue: #3ba7ff; --yellow: #f2c94c;
+    --text: #eaf7f1; --muted: #9cc9ba; --panel: rgba(15, 61, 68, 0.86); --line: rgba(43, 182, 115, 0.38);
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; color: var(--text); font-family: Inter, system-ui, sans-serif; }
+  body { background: var(--teal-950); background-image: radial-gradient(circle at 50% 20%, rgba(20,80,88,.5), transparent 60%), repeating-conic-gradient(var(--teal-900) 0 25%, var(--teal-950) 0 50%); background-size: auto, 56px 56px; min-height: 100vh; }
+  a { color: inherit; }
+  .display { font-family: Anton, Impact, sans-serif; letter-spacing: .06em; text-transform: uppercase; }
+  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; box-shadow: 0 10px 30px rgba(0,0,0,.35); }
+  nav { position: sticky; top: 0; z-index: 10; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 20px; background: rgba(6,29,33,.82); backdrop-filter: blur(8px); border-bottom: 1px solid rgba(43,182,115,.18); }
+  .brand { display: flex; align-items: center; gap: 10px; text-decoration: none; }
+  .mark { width: 34px; height: 34px; border-radius: 9px; background: var(--green); color: var(--teal-900); display: grid; place-items: center; font-size: 20px; }
+  .brand b { font-family: Anton, Impact, sans-serif; letter-spacing: .06em; font-size: 18px; color: var(--mint); font-weight: 400; }
+  .links { display: flex; gap: 4px; }
+  .links a { text-decoration: none; font-size: 13.5px; font-weight: 500; padding: 8px 12px; border-radius: 9px; color: var(--muted); display: inline-flex; gap: 6px; align-items: center; }
+  .links a:hover, .links a.on { color: var(--mint); background: rgba(43,182,115,.14); }
+  @media (max-width: 640px) { .links a span { display: none; } .links a { padding: 8px; font-size: 18px; } }
+  main { max-width: 1120px; margin: 0 auto; padding: 18px 16px 40px; display: grid; grid-template-columns: minmax(0, 1fr) 330px; gap: 16px; }
+  @media (max-width: 880px) { main { grid-template-columns: 1fr; } }
+  .mapbox { padding: 14px; }
+  .mapbox h1 { margin: 0 0 4px; font-size: 26px; color: var(--mint); }
+  .mapbox p { margin: 0 0 12px; color: var(--muted); font-size: 13.5px; }
+  canvas { width: 100%; aspect-ratio: 1; display: block; border-radius: 12px; background: var(--teal-900); }
+  .toggles { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 10px; }
+  .tg { padding: 8px 12px; border-radius: 99px; border: 1px solid var(--line); background: transparent; color: var(--muted); font: inherit; font-size: 12.5px; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
+  .tg.on { background: var(--green); color: var(--teal-900); border-color: var(--green); }
+  .legend { display: flex; gap: 12px; flex-wrap: wrap; font-size: 12px; color: var(--muted); margin-top: 10px; }
+  .legend span { display: inline-flex; align-items: center; gap: 6px; }
+  .sw { width: 14px; height: 4px; border-radius: 2px; display: inline-block; }
+  aside { display: grid; gap: 14px; align-content: start; }
+  .card { padding: 16px; }
+  .card h2 { margin: 0 0 10px; font-size: 18px; color: var(--mint); }
+  .dims { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .dim { padding: 10px; border-radius: 11px; background: rgba(255,255,255,.04); border: 1px solid rgba(43,182,115,.2); }
+  .dim small { display: block; color: var(--muted); font-size: 11.5px; }
+  .dim b { font-size: 21px; font-variant-numeric: tabular-nums; }
+  .grade { display: flex; align-items: center; gap: 12px; }
+  .grade .g { font-family: Anton, Impact, sans-serif; font-size: 46px; color: var(--green-light); line-height: 1; width: 52px; text-align: center; }
+  .grade small { color: var(--muted); font-size: 12px; display: block; }
+  .rc { font-size: 12.5px; display: grid; gap: 6px; margin-top: 10px; }
+  .rc div { display: flex; gap: 8px; align-items: flex-start; color: var(--muted); }
+  .rc i { font-size: 16px; } .rc .ok i { color: var(--green-light); } .rc .warn i { color: var(--yellow); }
+  .enter { display: flex; align-items: center; justify-content: center; gap: 10px; padding: 16px; border-radius: 14px; background: var(--green); color: var(--teal-900); text-decoration: none; font-weight: 700; font-size: 16px; box-shadow: 0 5px 0 #17855a; }
+  .enter i { font-size: 22px; }
+  .enter:active { transform: translateY(2px); box-shadow: 0 3px 0 #17855a; }
+  .err { padding: 16px; color: var(--muted); }
+</style>
+</head>
+<body>
+<nav>
+  <a class="brand" href="index.html"><span class="mark"><i class="ti ti-box"></i></span><b>NAMMA SPACE</b></a>
+  <div class="links">
+    <a href="capture.html"><i class="ti ti-video"></i><span>Capture</span></a>
+    <a href="process.html"><i class="ti ti-cpu"></i><span>Processing</span></a>
+    <a href="plan.html" class="on"><i class="ti ti-layout-board"></i><span>Floor plan</span></a>
+    <a href="room.html"><i class="ti ti-3d-cube-sphere"></i><span>3D room</span></a>
+  </div>
+</nav>
+<main>
+  <section class="mapbox panel">
+    <h1 class="display" id="title">Floor plan</h1>
+    <p>Made automatically from the 3D scan: the room seen from above, at real scale.</p>
+    <canvas id="cv" width="760" height="760"></canvas>
+    <div class="toggles">
+      <button class="tg on" data-k="dims"><i class="ti ti-ruler-measure"></i> Dimensions</button>
+      <button class="tg on" data-k="path"><i class="ti ti-route"></i> Walking path</button>
+      <button class="tg" data-k="coverage"><i class="ti ti-radar"></i> Coverage</button>
+      <button class="tg on" data-k="labels"><i class="ti ti-tag"></i> Labels</button>
+    </div>
+    <div class="legend">
+      <span><i class="sw" style="background:#3ba7ff"></i>Route the phone took while filming</span>
+      <span><i class="sw" style="background:#2bb673"></i>Start</span>
+      <span id="covLeg" hidden><i class="sw" style="background:#2bb673"></i>well filmed <i class="sw" style="background:#f2c94c"></i>few views <i class="sw" style="background:#e5484d"></i>not filmed</span>
+    </div>
+  </section>
+  <aside>
+    <div class="card panel">
+      <h2 class="display">Dimensions</h2>
+      <div class="dims">
+        <div class="dim"><small>Width</small><b id="dW">–</b></div>
+        <div class="dim"><small>Depth</small><b id="dD">–</b></div>
+        <div class="dim"><small>Ceiling height</small><b id="dH">–</b></div>
+        <div class="dim"><small>Floor area</small><b id="dA">–</b></div>
+      </div>
+      <p style="color:var(--muted);font-size:12px;margin:10px 0 0">Scale comes from the phone height while filming, so sizes are approximate (about ±5%).</p>
+    </div>
+    <div class="card panel">
+      <h2 class="display">Scan report card</h2>
+      <div class="grade"><div class="g" id="gr">–</div><div><b id="gs"></b><small>Capture quality, not 3D accuracy</small></div></div>
+      <div class="rc" id="rc"></div>
+    </div>
+    <a class="enter" href="room.html"><i class="ti ti-3d-cube-sphere"></i> Enter the 3D room</a>
+  </aside>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+const show = { dims: true, path: true, coverage: false, labels: true };
+let R = null, plan = null, cov = null, labels = [];
+const cv = $('cv'), c = cv.getContext('2d'), N = cv.width;
+function px(x, z) { const m = R.map; return [((x - m.centerX) / m.size + .5) * N, ((z - m.centerZ) / m.size + .5) * N]; }
+function arrowLine(x1, y1, x2, y2, text, horiz) {
+  c.strokeStyle = '#f2c94c'; c.fillStyle = '#f2c94c'; c.lineWidth = 2.5;
+  c.beginPath(); c.moveTo(x1, y1); c.lineTo(x2, y2); c.stroke();
+  const ang = Math.atan2(y2 - y1, x2 - x1);
+  [[x1, y1, ang + Math.PI], [x2, y2, ang]].forEach(([x, y, a]) => {
+    c.beginPath(); c.moveTo(x, y); c.lineTo(x - 12 * Math.cos(a - .4), y - 12 * Math.sin(a - .4)); c.lineTo(x - 12 * Math.cos(a + .4), y - 12 * Math.sin(a + .4)); c.closePath(); c.fill();
+  });
+  c.save(); c.translate((x1 + x2) / 2, (y1 + y2) / 2); if (!horiz) c.rotate(-Math.PI / 2);
+  c.font = '700 22px Inter, sans-serif'; const w = c.measureText(text).width + 16;
+  c.fillStyle = '#08262b'; c.fillRect(-w / 2, -15, w, 30); c.fillStyle = '#f2c94c'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(text, 0, 1);
+  c.restore();
+}
+function draw() {
+  c.clearRect(0, 0, N, N); c.fillStyle = '#08262b'; c.fillRect(0, 0, N, N);
+  if (!R) return;
+  if (plan) c.drawImage(plan, 0, 0, N, N);
+  if (show.coverage && cov) { c.globalAlpha = .8; c.drawImage(cov, 0, 0, N, N); c.globalAlpha = 1; }
+  const D = R.dims;
+  if (D) {
+    const [ax, az] = px(D.x0, D.z0), [bx, bz] = px(D.x1, D.z1);
+    c.strokeStyle = '#7df0b5'; c.lineWidth = 3; c.strokeRect(ax, az, bx - ax, bz - az);
+    if (show.dims) {
+      arrowLine(ax, az - 26, bx, az - 26, D.w.toFixed(1) + ' m', true);
+      arrowLine(bx + 26, az, bx + 26, bz, D.d.toFixed(1) + ' m', false);
+    }
+  }
+  if (show.path && R.path && R.path.length > 1) {
+    c.setLineDash([10, 9]); c.strokeStyle = 'rgba(59,167,255,.95)'; c.lineWidth = 4; c.lineJoin = 'round';
+    c.beginPath(); R.path.forEach((p, i) => { const [u, v] = px(p[0], p[1]); i ? c.lineTo(u, v) : c.moveTo(u, v); }); c.stroke(); c.setLineDash([]);
+    const [su, sv] = px(R.path[0][0], R.path[0][1]);
+    c.fillStyle = '#2bb673'; c.strokeStyle = '#eaf7f1'; c.lineWidth = 3; c.beginPath(); c.arc(su, sv, 11, 0, 7); c.fill(); c.stroke();
+    c.font = '600 15px Inter, sans-serif'; c.fillStyle = '#eaf7f1'; c.textAlign = 'left'; c.fillText('START', su + 15, sv + 5);
+  }
+  if (show.labels) labels.forEach(L => {
+    const [u, v] = px(L.x, L.z);
+    c.fillStyle = '#7df0b5'; c.strokeStyle = '#08262b'; c.lineWidth = 3; c.beginPath(); c.arc(u, v, 8, 0, 7); c.fill(); c.stroke();
+    c.font = '600 15px Inter, sans-serif'; const w = c.measureText(L.name).width + 12;
+    c.fillStyle = 'rgba(8,38,43,.9)'; c.fillRect(u + 11, v - 12, w, 24); c.fillStyle = '#ddf3ea'; c.textAlign = 'left'; c.fillText(L.name, u + 17, v + 5);
+  });
+  c.fillStyle = 'rgba(234,247,241,.75)'; c.font = '600 20px Inter, sans-serif'; c.textAlign = 'left'; c.fillText('N ↑', 14, 30);
+}
+document.querySelectorAll('.tg').forEach(b => b.onclick = () => {
+  show[b.dataset.k] = !show[b.dataset.k]; b.classList.toggle('on', show[b.dataset.k]);
+  $('covLeg').hidden = !show.coverage; draw();
+});
+function img(src) { return new Promise(res => { if (!src) return res(null); const i = new Image(); i.onload = () => res(i); i.onerror = () => res(null); i.src = src; }); }
+(async () => {
+  try { R = await (await fetch('room.json', { cache: 'no-store' })).json(); }
+  catch (e) { document.querySelector('.mapbox').insertAdjacentHTML('beforeend', '<div class="err">No room data found (room.json). Build the site with the Namma Space notebook.</div>'); return; }
+  try { const r = await fetch('labels.json', { cache: 'no-store' }); if (r.ok) labels = await r.json(); } catch (e) {}
+  $('title').textContent = R.name + ': floor plan';
+  if (R.dims) { $('dW').textContent = R.dims.w.toFixed(1) + ' m'; $('dD').textContent = R.dims.d.toFixed(1) + ' m'; $('dH').textContent = R.dims.h.toFixed(1) + ' m'; $('dA').textContent = (R.dims.w * R.dims.d).toFixed(1) + ' m²'; }
+  if (R.report) {
+    $('gr').textContent = R.report.grade; $('gs').textContent = R.report.score + ' / 100';
+    $('rc').innerHTML = R.report.items.map(i => '<div class="' + (i.ok ? 'ok' : 'warn') + '"><i class="ti ' + (i.ok ? 'ti-circle-check' : 'ti-alert-triangle') + '"></i><span><b style="color:var(--text)">' + i.name + ':</b> ' + i.value + '</span></div>').join('');
+  }
+  [plan, cov] = await Promise.all([img(R.floorplan), img(R.coverage)]);
+  draw();
+})();
+</script>
+</body>
+</html>
