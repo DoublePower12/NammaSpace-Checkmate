@@ -3,7 +3,7 @@
 **Team CheckMate**: Ritwika Maitra & Mukunthan K U
 Techfest IIT Bombay 2026 · Namma Space · Round 1: 3D Reconstruction & Roaming
 
-**Live website:** https://namma-space-checkmate.netlify.app
+**Live website:** https://nammaspace-checkmate.netlify.app
 
 Film any room on an ordinary phone in about four minutes, and walk through it in 3D in a web browser, at real size, on a laptop or a phone. No depth sensor, no paid app, no cloud GPU.
 
