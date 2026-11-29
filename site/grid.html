@@ -1,0 +1,677 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Escape Grid · Namma Space</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Creepster&family=Special+Elite&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.19.0/dist/tabler-icons.min.css">
+<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<style>
+  :root {
+    /* team CheckMate colours */
+    --bg: #061d21; --bg2: #08262b; --stone: #0f3d44; --stone2: #145058;
+    --exit: #2bb673; --exit-l: #7df0b5; --amber: #f2c94c; --blood: #ff6b6b; --bone: #ddf3ea;
+    --text: #eaf7f1; --muted: #9cc9ba; --line: rgba(43,182,115,.38); --panel: rgba(8,38,43,.9);
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; color: var(--text); font-family: Inter, system-ui, sans-serif; }
+  body {
+    min-height: 100vh; background-color: var(--bg);
+    /* the CheckMate checkerboard, lit like a dark escape room */
+    background-image:
+      radial-gradient(ellipse at 50% 18%, rgba(43,182,115,.16), transparent 55%),
+      radial-gradient(ellipse at 50% 50%, transparent 35%, rgba(2,10,12,.75) 100%),
+      repeating-conic-gradient(#08262b 0 25%, #061d21 0 50%);
+    background-size: auto, auto, 56px 56px; background-attachment: fixed;
+  }
+  body::after { content: ''; position: fixed; inset: 0; pointer-events: none; z-index: 1;
+    background: radial-gradient(ellipse at center, transparent 50%, rgba(0,0,0,.7) 100%); }
+  a { color: inherit; }
+  .creep { font-family: Creepster, Impact, sans-serif; font-weight: 400; letter-spacing: .05em; }
+  .type { font-family: 'Special Elite', 'Courier New', monospace; }
+  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; box-shadow: 0 0 0 1px rgba(0,0,0,.6), 0 18px 40px rgba(0,0,0,.55), inset 0 0 40px rgba(0,0,0,.45); }
+  @keyframes flick { 0%, 18%, 22%, 60%, 64%, 100% { opacity: 1; } 20%, 62% { opacity: .35; } }
+  @keyframes flow { to { stroke-dashoffset: -44; } }
+  @keyframes pulse { 0%, 100% { opacity: .55; } 50% { opacity: 1; } }
+
+  nav { position: sticky; top: 0; z-index: 20; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 20px;
+        background: rgba(6,29,33,.88); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); border-bottom: 1px solid rgba(43,182,115,.25); }
+  .brand { display: flex; align-items: center; gap: 10px; text-decoration: none; }
+  .mark { width: 34px; height: 34px; border-radius: 6px; background: #0f3d44; border: 2px solid var(--exit); color: var(--exit-l); display: grid; place-items: center; font: 700 11px Inter; letter-spacing: .04em; box-shadow: 0 0 14px rgba(43,182,115,.5); }
+  .brand b { font-family: Creepster, Impact, sans-serif; font-weight: 400; letter-spacing: .08em; font-size: 22px; color: var(--bone); }
+  .links { display: flex; gap: 4px; flex-wrap: wrap; justify-content: flex-end; }
+  .links a { text-decoration: none; font-size: 13.5px; font-weight: 500; padding: 8px 12px; border-radius: 8px; color: var(--muted); display: inline-flex; gap: 6px; align-items: center; }
+  .links a:hover, .links a.on { color: var(--exit-l); background: rgba(43,182,115,.08); }
+  @media (max-width: 760px) { .links a span { display: none; } .links a { padding: 8px; font-size: 18px; } }
+
+  main { position: relative; z-index: 2; max-width: 1200px; margin: 0 auto; padding: 22px 16px 60px; }
+  header { text-align: center; margin-bottom: 18px; }
+  .sign { display: inline-flex; align-items: center; gap: 8px; font: 700 12px Inter; letter-spacing: .18em; color: var(--exit-l); border: 2px solid var(--exit); border-radius: 4px; padding: 6px 12px;
+          background: #08262b; box-shadow: 0 0 22px rgba(43,182,115,.45), inset 0 0 12px rgba(43,182,115,.25); animation: flick 7s infinite; }
+  h1 { margin: 12px 0 4px; font-size: clamp(52px, 10vw, 96px); line-height: .9; color: var(--bone); text-shadow: 0 0 30px rgba(227,75,75,.35), 0 4px 0 #000; }
+  h1 span { color: var(--blood); }
+  .sub { color: var(--muted); max-width: 680px; margin: 10px auto 0; line-height: 1.55; font-size: 15px; }
+  .ctas { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin-top: 18px; }
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; border: 1px solid var(--line); background: #0f3d44; color: var(--text);
+         padding: 12px 16px; border-radius: 10px; font: 600 14px Inter, sans-serif; cursor: pointer; text-decoration: none; transition: transform .1s, border-color .2s, box-shadow .2s; }
+  .btn:hover { border-color: var(--exit); box-shadow: 0 0 18px rgba(43,182,115,.25); }
+  .btn:active { transform: translateY(1px); }
+  .btn.main { background: var(--exit); border-color: var(--exit); color: #08262b; box-shadow: 0 4px 0 #17855a, 0 0 24px rgba(43,182,115,.35); }
+  .btn.red { background: #3a0f0f; border-color: rgba(227,75,75,.6); color: #ffd9d9; }
+  .btn.wide { width: 100%; }
+  .btn.sm { padding: 8px 10px; font-size: 12.5px; }
+
+  .search { position: relative; max-width: 560px; margin: 16px auto 0; }
+  .search input { width: 100%; height: 46px; border-radius: 10px; border: 1px solid var(--line); background: #061d21; color: var(--text); padding: 0 14px 0 42px; font: 500 15px Inter; }
+  .search input:focus { outline: none; border-color: var(--exit); box-shadow: 0 0 16px rgba(43,182,115,.25); }
+  .search > i { position: absolute; left: 14px; top: 13px; color: var(--muted); font-size: 19px; }
+  .results { position: absolute; left: 0; right: 0; top: 52px; z-index: 30; max-height: 320px; overflow: auto; padding: 6px; text-align: left; }
+  .results.hidden { display: none; }
+  .results a { display: flex; gap: 10px; align-items: center; padding: 9px 10px; border-radius: 8px; text-decoration: none; }
+  .results a:hover, .results a.on { background: rgba(43,182,115,.1); }
+  .results small { color: var(--muted); margin-left: auto; font-size: 12px; }
+
+  .layout { display: grid; grid-template-columns: minmax(0, 1fr) 330px; gap: 18px; align-items: start; margin-top: 22px; }
+  @media (max-width: 920px) { .layout { grid-template-columns: 1fr; } }
+
+  /* ===== the grid ===== */
+  .boardWrap { padding: 18px; }
+  .board { position: relative; display: grid; grid-template-columns: repeat(4, 1fr); gap: 34px; }
+  @media (max-width: 600px) { .board { gap: 16px; } .boardWrap { padding: 10px; } }
+  .tile { position: relative; aspect-ratio: 1; border-radius: 10px; overflow: hidden; z-index: 3; border: 2px solid #145058;
+          background: linear-gradient(145deg, #0f3d44, #061d21); box-shadow: 0 10px 22px rgba(0,0,0,.6), inset 0 0 30px rgba(0,0,0,.7); transition: transform .15s, box-shadow .2s, border-color .2s; }
+  .tile .num { position: absolute; top: 7px; left: 8px; z-index: 4; font: 700 10px Inter; letter-spacing: .14em; color: var(--muted); text-shadow: 0 1px 2px #000; }
+  .tile.room { cursor: pointer; }
+  .tile.room img { width: 100%; height: 100%; object-fit: cover; display: block; filter: saturate(.55) contrast(1.1) brightness(.62) sepia(.2); transition: filter .3s; }
+  .tile.room:hover { transform: translateY(-3px) scale(1.02); border-color: var(--exit); box-shadow: 0 14px 30px rgba(0,0,0,.7), 0 0 26px rgba(43,182,115,.3); }
+  .tile.room:hover img { filter: saturate(.9) brightness(.85); }
+  .tile.room::after { content: ''; position: absolute; inset: 0; background: radial-gradient(circle at 50% 40%, transparent 30%, rgba(0,0,0,.65)); pointer-events: none; }
+  .tile .cap { position: absolute; left: 0; right: 0; bottom: 0; z-index: 4; padding: 26px 9px 8px; background: linear-gradient(transparent, rgba(0,0,0,.92)); }
+  .tile .cap b { display: block; font-size: 13.5px; } .tile .cap small { color: var(--muted); font-size: 11px; }
+  .lock { position: absolute; top: 7px; right: 7px; z-index: 4; font: 700 10.5px Inter; letter-spacing: .06em; padding: 3px 8px; border-radius: 4px; background: rgba(58,15,15,.9); color: #ffb3b3; border: 1px solid rgba(227,75,75,.6); }
+  @keyframes shake { 0%,100% { transform: translateX(0); } 20%,60% { transform: translateX(-7px); } 40%,80% { transform: translateX(7px); } }
+  .tile.shake { animation: shake .4s; }
+  #lockMsg { position: fixed; left: 50%; bottom: 28px; transform: translateX(-50%); z-index: 60; background: #3a0f0f; color: #ffd9d9; border: 1px solid var(--blood); padding: 10px 16px; border-radius: 10px; font-weight: 600; box-shadow: 0 0 24px rgba(255,107,107,.35); }
+  .tile.next { border-color: var(--exit); box-shadow: 0 0 0 3px rgba(43,182,115,.15), 0 0 30px rgba(43,182,115,.35); }
+  .tile.next .lock { background: #08262b; color: var(--exit-l); border-color: var(--exit); animation: pulse 1.6s infinite; }
+  .tile.escaped { border-color: var(--amber); }
+  .tile.escaped img { filter: saturate(.9) brightness(.8); }
+  .stamp { position: absolute; left: 50%; top: 44%; z-index: 5; transform: translate(-50%, -50%) rotate(-14deg); font: 400 22px Creepster, Impact; letter-spacing: .08em; color: var(--amber);
+           border: 3px solid var(--amber); border-radius: 6px; padding: 2px 10px; background: rgba(0,0,0,.45); text-shadow: 0 0 10px rgba(240,168,48,.6); }
+  .tile.soon { cursor: default; border-style: dashed; }
+  .tile.soon img { filter: grayscale(1) brightness(.4) blur(1px); }
+  .tile.slot { display: grid; place-items: center; text-align: center; padding: 10px; border: 2px dashed rgba(156,201,186,.25); background: rgba(6,29,33,.55); }
+  .tile.slot i { font-size: 26px; color: rgba(156,201,186,.5); }
+  .tile.slot b { display: block; font-size: 12px; color: var(--muted); margin-top: 6px; font-weight: 600; }
+  .tile.slot small { display: block; font-size: 10.5px; color: rgba(156,201,186,.7); margin-top: 3px; line-height: 1.35; }
+  .tile.endpoint { display: grid; place-items: center; text-align: center; }
+  .tile.start { border-color: #145058; background: radial-gradient(circle, #0f3d44, #061d21); }
+  .tile.start i { font-size: 36px; color: var(--bone); }
+  .tile.exit { border-color: var(--exit); background: radial-gradient(circle at 50% 30%, #0f4a2c, #061d21 75%); box-shadow: 0 0 30px rgba(43,182,115,.3), inset 0 0 40px rgba(0,0,0,.6); }
+  .tile.exit .exitSign { font: 700 clamp(14px, 2.4vw, 22px) Inter; letter-spacing: .14em; color: #eafff2; background: #0e5c2e; border: 2px solid var(--exit-l); padding: 4px 12px; border-radius: 3px;
+           box-shadow: 0 0 22px rgba(43,182,115,.8); text-shadow: 0 0 10px #b8ffd4; animation: flick 6s infinite; }
+  .tile.endpoint b { display: block; font: 400 clamp(16px, 2.6vw, 22px) Creepster, Impact; letter-spacing: .1em; margin-top: 8px; color: var(--bone); }
+  .tile.onroute { box-shadow: 0 0 0 3px var(--amber), 0 0 34px rgba(240,168,48,.45); }
+  .avatars { position: absolute; left: 7px; bottom: 44px; z-index: 6; display: flex; gap: 3px; }
+  .bean { width: 16px; height: 20px; border-radius: 8px 8px 5px 5px; border: 2px solid #000; position: relative; box-shadow: 0 0 8px currentColor; }
+  .bean::after { content: ''; position: absolute; right: 1px; top: 4px; width: 8px; height: 5px; border-radius: 4px; background: #bfe6ff; border: 1px solid #000; }
+  .doneDots { position: absolute; right: 7px; bottom: 44px; z-index: 6; display: flex; gap: 3px; }
+  .doneDots i { width: 9px; height: 9px; border-radius: 50%; border: 1px solid #000; display: block; }
+
+  svg.halls { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 1; pointer-events: none; overflow: visible; }
+  .hall-glow { stroke: rgba(43,182,115,.55); stroke-width: 26; stroke-linecap: round; filter: url(#blur); }
+  .hall { stroke: #0f3d44; stroke-width: 14; stroke-linecap: round; }
+  .hall-flow { stroke: var(--exit-l); stroke-width: 4.5; stroke-linecap: round; stroke-dasharray: 6 16; animation: flow 1.3s linear infinite; filter: drop-shadow(0 0 4px #2bb673); }
+  .hall-flow.dim { opacity: .5; animation-duration: 2.6s; stroke: #9cc9ba; filter: drop-shadow(0 0 3px #f2c94c); }
+  .route { stroke: var(--amber); stroke-width: 6; stroke-linecap: round; stroke-dasharray: 2 14; fill: none; filter: drop-shadow(0 0 6px #f2c94c); animation: flow 1s linear infinite; }
+
+  .legend { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 16px; font-size: 12px; color: var(--muted); }
+  .legend span { display: inline-flex; align-items: center; gap: 6px; }
+  .sw { width: 14px; height: 14px; border-radius: 4px; display: inline-block; }
+  .note { font-size: 11.5px; color: var(--muted); margin-top: 10px; line-height: 1.55; }
+
+  /* ===== side ===== */
+  .side { padding: 16px; display: grid; gap: 14px; position: sticky; top: 76px; }
+  .side h2 { margin: 0; font-size: 26px; color: var(--bone); }
+  .stat { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .stat div { background: #061d21; border: 1px solid rgba(43,182,115,.25); border-radius: 8px; padding: 10px; }
+  .stat small { color: var(--muted); font-size: 11px; display: block; }
+  .stat b { font: 400 30px Creepster, Impact; letter-spacing: .05em; color: var(--amber); }
+  .stat b.red { color: var(--blood); text-shadow: 0 0 10px rgba(227,75,75,.5); }
+  .note2 { background: #efe3c2; color: #2a2116; border-radius: 3px; padding: 12px; font: 14px/1.5 'Special Elite', monospace; transform: rotate(-.7deg); box-shadow: 0 8px 16px rgba(0,0,0,.5); }
+  .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .algo { font-size: 12px; color: var(--muted); line-height: 1.5; }
+  .tabs { display: flex; gap: 6px; }
+  .tabs button { flex: 1; border: 1px solid rgba(43,182,115,.25); background: #061d21; color: var(--muted); padding: 8px; border-radius: 8px; font: 600 12.5px Inter; cursor: pointer; }
+  .tabs button.on { color: var(--exit-l); border-color: var(--exit); background: #0f3d44; }
+  .field { display: grid; gap: 5px; font-size: 12px; color: var(--muted); }
+  .field input { height: 40px; border-radius: 8px; border: 1px solid var(--line); background: #061d21; color: var(--text); padding: 0 12px; font: 500 14px Inter; }
+  .field input:focus { outline: none; border-color: var(--exit); }
+  .code { font: 700 30px 'Special Elite', monospace; letter-spacing: .3em; color: var(--exit-l); text-align: center; padding: 8px; background: #061d21; border: 1px dashed var(--exit); border-radius: 8px; text-shadow: 0 0 12px rgba(43,182,115,.6); }
+  .players { display: grid; gap: 6px; }
+  .player { display: flex; align-items: center; gap: 9px; padding: 7px 9px; background: #061d21; border: 1px solid rgba(43,182,115,.2); border-radius: 8px; font-size: 13px; }
+  .player small { margin-left: auto; color: var(--muted); font-size: 11.5px; text-align: right; }
+  .msg { font-size: 12.5px; color: var(--muted); line-height: 1.5; }
+  .msg.err { color: #ffb3b3; }
+  .hidden { display: none !important; }
+
+  .how { margin-top: 26px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+  @media (max-width: 760px) { .how { grid-template-columns: 1fr; } }
+  .how .panel { padding: 14px; }
+  .how i { font-size: 24px; color: var(--exit); }
+  .how b { display: block; margin: 6px 0 4px; }
+  .how small { color: var(--muted); line-height: 1.5; font-size: 12.5px; }
+  footer { position: relative; z-index: 2; text-align: center; color: var(--muted); font-size: 12.5px; padding: 0 16px 30px; }
+
+  /* room opened inside a shared game */
+  #play { position: fixed; inset: 0; z-index: 100; background: #000; }
+  #play iframe { width: 100%; height: 100%; border: 0; display: block; }
+  .win { position: fixed; inset: 0; z-index: 90; display: grid; place-items: center; background: rgba(0,0,0,.7); }
+  .win .panel { padding: 24px; text-align: center; max-width: 400px; }
+  .win h3 { margin: 0; font: 400 44px Creepster, Impact; color: var(--exit-l); text-shadow: 0 0 20px rgba(43,182,115,.6); }
+  .modal { position: fixed; inset: 0; z-index: 95; display: grid; place-items: center; background: rgba(0,0,0,.7); padding: 16px; }
+  .modal .panel { padding: 18px; width: min(460px, 100%); display: grid; gap: 12px; }
+  .modal h3 { margin: 0; font: 400 28px Creepster, Impact; color: var(--bone); }
+  ol.steps { margin: 0; padding-left: 20px; color: var(--muted); font-size: 13px; line-height: 1.6; }
+  ol.steps b { color: var(--text); }
+</style>
+</head>
+<body>
+<nav>
+  <a class="brand" href="index.html"><span class="mark">EXIT</span><b>NAMMA SPACE</b></a>
+  <div class="links">
+    <a href="index.html"><i class="ti ti-home"></i><span>Home</span></a><a class="on" href="grid.html"><i class="ti ti-device-gamepad-2"></i><span>Escape Grid</span></a>
+    <a href="room.html?room=1"><i class="ti ti-3d-cube-sphere"></i><span>Explore rooms</span></a>
+    <a href="plan.html"><i class="ti ti-layout-board"></i><span>Floor plans</span></a>
+    <a href="capture.html"><i class="ti ti-video"></i><span>Capture</span></a>
+    <a href="process.html"><i class="ti ti-cpu"></i><span>Processing</span></a>
+    <a href="about.html"><i class="ti ti-info-circle"></i><span>About</span></a>
+  </div>
+</nav>
+
+<main>
+  <header>
+    <span class="sign">TECHFEST IIT BOMBAY · NAMMA SPACE · ROUND 2</span>
+    <h1 class="creep">Escape <span>Grid</span></h1>
+    <p class="sub">Every tile is someone's real room, scanned with a phone and rebuilt in 3D. Each room hides 6 jigsaw pieces on real objects. Solve the riddles, put the puzzle together to unlock the door, and follow the glowing corridor to the next room.</p>
+    <div class="ctas">
+      <a class="btn main" id="bPlay" href="#"><i class="ti ti-player-play"></i>Play next room</a>
+      <button class="btn" id="bHost"><i class="ti ti-users-group"></i>Host a game</button>
+      <button class="btn" id="bJoin"><i class="ti ti-login-2"></i>Join with a code</button>
+      <a class="btn" href="room.html?room=1" title="Free roam: no game, just walk, search and get routed"><i class="ti ti-search"></i>Explore &amp; search rooms</a>
+    </div>
+    <div class="search">
+      <i class="ti ti-search"></i>
+      <input id="q" placeholder="Search any room: guitar, desk lamp, window…" autocomplete="off" aria-label="Search every object in every room">
+      <div class="results panel hidden" id="results"></div>
+    </div>
+  </header>
+
+  <div class="layout">
+    <section class="panel boardWrap">
+      <div class="board" id="board"><svg class="halls" id="halls"><defs><filter id="blur" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="5"/></filter></defs><g id="hallG"></g></svg></div>
+      <div class="legend">
+        <span><i class="sw" style="background:var(--exit);box-shadow:0 0 8px var(--exit)"></i>Glowing corridor: the way on</span>
+        <span><i class="sw" style="background:#3a0f0f;border:1px solid var(--blood)"></i>Locked room</span>
+        <span><i class="sw" style="border:2px solid var(--amber)"></i>Escaped</span>
+        <span><i class="sw" style="border:2px dashed rgba(156,201,186,.6)"></i>Open slot for a friend's room</span>
+      </div>
+      <p class="note" id="boardNote">Team CheckMate · The rooms aren't parts of one building: each one is a different person's room, linked only by the grid. Open slots fill up when friends add their own scanned rooms to a hosted game.</p>
+    </section>
+
+    <aside class="panel side">
+      <div class="tabs" id="mpTabs"><button class="on" data-t="solo">Solo run</button><button data-t="mp">Play with friends</button></div>
+
+      <div id="soloBox" style="display:grid;gap:14px">
+        <h2 class="creep">Your run</h2>
+        <div class="stat">
+          <div><small>Rooms escaped</small><b id="sEsc">0/4</b></div>
+          <div><small>Time in the grid</small><b class="red" id="sTime">0:00</b></div>
+        </div>
+        <div class="note2" id="sNext">You wake up in a room you don't recognise…</div>
+        <div class="row2">
+          <button class="btn" id="bRoute"><i class="ti ti-route"></i>Show the way out</button>
+          <button class="btn" id="bReset"><i class="ti ti-refresh"></i>New game</button>
+        </div>
+        <div class="algo" id="sAlgo">The way out is found with A* over the corridors. Inside each room, <b>Guide me</b> runs A* again on the scan's walls-and-furniture map at 10 cm cells.</div>
+      </div>
+
+      <div id="mpBox" class="hidden" style="display:grid;gap:12px">
+        <h2 class="creep">Play with friends</h2>
+        <div id="mpIdle" style="display:grid;gap:10px">
+          <label class="field">Your name<input id="myName" maxlength="14" placeholder="e.g. Riri"></label>
+          <button class="btn main wide" id="bHost2"><i class="ti ti-crown"></i>Host a game</button>
+          <div class="row2" style="grid-template-columns:1fr auto">
+            <label class="field">Game code<input id="joinCode" maxlength="6" placeholder="ABC123" style="text-transform:uppercase;letter-spacing:.2em"></label>
+            <button class="btn" id="bJoin2" style="align-self:end;height:40px">Join</button>
+          </div>
+          <div class="msg">The host makes a game and gets a code. Friends join with the code, everyone sees each other on the grid and inside the rooms, and each player can add their own scanned room to the grid.</div>
+        </div>
+        <div id="mpLive" class="hidden" style="display:grid;gap:10px">
+          <div class="msg" id="mpRole"></div>
+          <div class="code" id="mpCode">------</div>
+          <div class="row2"><button class="btn sm" id="bCopy"><i class="ti ti-link"></i>Copy invite link</button><button class="btn sm red" id="bLeave"><i class="ti ti-door-exit"></i>Leave</button></div>
+          <div class="players" id="players"></div>
+          <button class="btn wide" id="bAddRoom"><i class="ti ti-square-plus"></i>Add my room to the grid</button>
+        </div>
+        <div class="msg" id="mpMsg"></div>
+      </div>
+    </aside>
+  </div>
+
+  <section class="how">
+    <div class="panel"><i class="ti ti-puzzle"></i><b>POIs are the puzzle pieces</b><small>Each piece hides on a real object. The object's own splats were picked out of the scan by region growing, so the whole object lights up with a rim of light when you're close. Click any object to see its name, or tag your own.</small></div>
+    <div class="panel"><i class="ti ti-search"></i><b>Search jumps you there</b><small>Search above covers every object in every room. Pick one and you're dropped into that room and walked straight to it. Inside a room, press F.</small></div>
+    <div class="panel"><i class="ti ti-route"></i><b>Paths go around obstacles</b><small>A* on a 10 cm walls-and-furniture map: the route and floor arrows bend around beds and desks, and you can't walk through them either.</small></div>
+  </section>
+</main>
+<footer>Namma Space · Techfest IIT Bombay 2026 · Team CheckMate · <a href="about.html">How we built it</a></footer>
+
+<div class="win hidden" id="win"><div class="panel">
+  <h3>You got out!</h3>
+  <p id="winText"></p>
+  <button class="btn main" id="bAgain"><i class="ti ti-refresh"></i>Play again</button>
+</div></div>
+
+<div class="modal hidden" id="addModal"><div class="panel">
+  <h3>Add your room</h3>
+  <ol class="steps">
+    <li>Upload your scan (<b>.splat</b> or <b>.ply</b>) somewhere public that allows downloads from other sites, e.g. your own Netlify site or a GitHub release, and paste the link.</li>
+    <li>Press <b>Set up clues</b>. In your room, use <b>Tag an object</b>: tag 6 objects as <b>Clue</b> with a riddle each, and the door as <b>Exit</b>.</li>
+    <li>Come back here and press <b>Add to grid</b>. Everyone in the game gets your room and its riddles.</li>
+  </ol>
+  <label class="field">Room name<input id="arName" maxlength="24" placeholder="e.g. Mukunthan's room"></label>
+  <label class="field">Link to the scan<input id="arSrc" placeholder="https://…/my_room.splat"></label>
+  <div class="msg" id="arMsg"></div>
+  <div class="row2"><button class="btn" id="arSetup"><i class="ti ti-map-pin-plus"></i>Set up clues</button><button class="btn main" id="arAdd"><i class="ti ti-check"></i>Add to grid</button></div>
+  <button class="btn sm" id="arClose">Cancel</button>
+</div></div>
+
+<div id="play" class="hidden"></div>
+
+<script>
+/* =====================================================================
+   ROOMS ON THE GRID
+   Real scanned rooms first, then rooms other players add in a hosted game.
+   The grid is a snake: START → room → room → … → EXIT, one corridor each.
+   ===================================================================== */
+const BASE_ROOMS = [
+  { key: 'Our room', label: 'Our room', href: 'room.html?room=1', img: 'thumb_room1.jpg', dims: '6.9 × 4.8 m', objects: 'objects1.json' },
+  { key: 'Hostel room', label: 'Hostel room', href: 'room.html?room=2', img: 'thumb_room2.jpg', dims: '5.8 × 6.8 m', objects: 'objects2.json' },
+  { key: 'Guitar room', label: 'Guitar room', href: 'room.html?room=3', img: 'thumb_room3.jpg', dims: '5.4 × 4.4 m', objects: 'objects3.json' },
+  { key: 'Peacock room', label: 'Peacock room', href: 'room.html?room=4', img: 'thumb_room4.jpg', dims: '3.7 × 3.8 m', objects: 'objects4.json' }
+];
+const COLS = 4;
+const store = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} } };
+const loadG = () => { try { return JSON.parse(store.get('ns-game') || '{}'); } catch (e) { return {}; } };
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+let G = loadG();
+
+function allRooms() {
+  const extra = (mp.rooms || []).map(r => ({ key: r.name, label: r.name, owner: r.owner, src: r.src, img: '', dims: 'added by ' + r.owner, custom: true, objectsData: r.objects }));
+  return BASE_ROOMS.concat(extra);
+}
+function cells() {
+  // START, rooms…, EXIT, then open slots to fill the last row
+  const list = [{ kind: 'start' }].concat(allRooms().map(r => ({ kind: r.soon ? 'soon' : 'room', r })), [{ kind: 'exit' }]);
+  const n = Math.max(8, Math.ceil(list.length / COLS) * COLS);
+  // EXIT stays at the end of the snake; slots go in front of it so the corridor runs through them
+  while (list.length < n) list.splice(list.length - 1, 0, { kind: 'slot' });
+  return list;
+}
+// snake order → grid position
+function pos(i) { const r = Math.floor(i / COLS), c = i % COLS; return [r, r % 2 ? COLS - 1 - c : c]; }
+
+const board = $('board'), hallG = $('hallG');
+let tiles = [], order = [];
+function escapedSet() {
+  if (mp.role !== 'solo' && mp.players[mp.me]) return new Set(mp.players[mp.me].escaped || []);
+  return new Set(Object.keys((loadG().escaped) || {}));
+}
+function build() {
+  [...board.querySelectorAll('.tile')].forEach(t => t.remove());
+  order = cells(); tiles = [];
+  const grid = order.map((c, i) => ({ c, i, p: pos(i) })).sort((a, b) => a.p[0] - b.p[0] || a.p[1] - b.p[1]);
+  const done = escapedSet();
+  let nextFound = false, roomNo = 0;
+  order.forEach(c => { if (c.kind === 'room' || c.kind === 'soon') c.no = ++roomNo; });
+  grid.forEach(({ c, i }) => {
+    const el = document.createElement('div'); el.className = 'tile';
+    if (c.kind === 'room') {
+      const R = c.r, ok = done.has(R.key), isNext = !ok && !nextFound;
+      if (isNext) nextFound = true;
+      el.classList.add('room'); if (ok) el.classList.add('escaped'); if (isNext) el.classList.add('next');
+      el.innerHTML = `<span class="num">ROOM ${c.no}</span>${R.img ? `<img src="${R.img}" alt="${esc(R.label)}">` : `<div style="position:absolute;inset:0;display:grid;place-items:center;font-size:40px;color:#3a3f3b"><i class="ti ti-door"></i></div>`}
+        <span class="lock">${ok ? '' : isNext ? 'ENTER' : 'LOCKED'}</span>${ok ? '<span class="stamp">ESCAPED</span>' : ''}
+        <div class="avatars"></div><div class="doneDots"></div>
+        <div class="cap"><b>${esc(R.label)}</b><small>${esc(R.dims || '')}</small></div>`;
+      if (ok) el.querySelector('.lock').remove();
+      el.onclick = () => {
+        if (!ok && !isNext && !R.custom) {   // rooms open one at a time, in order
+          el.classList.remove('shake'); void el.offsetWidth; el.classList.add('shake');
+          lockMsg(`Locked. Escape ${esc(nextRoom() ? nextRoom().label : 'the previous room')} first.`); return;
+        }
+        openRoom(R);
+      };
+    } else if (c.kind === 'soon') {
+      el.classList.add('room', 'soon');
+      el.innerHTML = `<span class="num">ROOM ${c.no}</span><img src="${c.r.img}" alt=""><span class="lock" style="background:#1a1a12;color:#e9d9a8;border-color:#6b5a2a">COMING SOON</span><div class="cap"><b>${esc(c.r.label)}</b><small>Filmed · 3D still training</small></div>`;
+    } else if (c.kind === 'start') {
+      el.classList.add('endpoint', 'start'); el.innerHTML = '<div><i class="ti ti-door-enter"></i><b>Start</b></div>';
+    } else if (c.kind === 'exit') {
+      el.classList.add('endpoint', 'exit'); el.innerHTML = '<div><span class="exitSign">EXIT</span><b>Way out</b></div>';
+    } else {
+      el.classList.add('slot');
+      el.innerHTML = `<div><i class="ti ti-ghost-2"></i><b>Open slot</b><small>${mp.role === 'solo' ? 'Host a game: friends add their rooms here' : 'Add your room to fill it'}</small></div>`;
+      if (mp.role !== 'solo') { el.style.cursor = 'pointer'; el.onclick = () => openAdd(); }
+    }
+    board.appendChild(el); tiles[i] = el;
+  });
+  setTimeout(drawHalls, 30);
+  renderPlayersOnBoard();
+}
+function centre(i) { const el = tiles[i], b = board.getBoundingClientRect(), t = el.getBoundingClientRect(); return [t.left - b.left + t.width / 2, t.top - b.top + t.height / 2]; }
+let routeIdx = null;
+function drawHalls() {
+  const done = escapedSet(); let h = '';
+  // a corridor is bright up to the first room you still have to escape, dim after it
+  let open = true;
+  for (let i = 0; i < order.length - 1; i++) {
+    const p = centre(i), q = centre(i + 1);
+    const c = order[i];
+    if (c.kind === 'room' && !done.has(c.r.key)) open = false;
+    const d = `M${p[0]},${p[1]} L${q[0]},${q[1]}`;
+    h += `<path class="hall-glow" d="${d}" style="opacity:${open ? 1 : .45}"/><path class="hall" d="${d}"/><path class="hall-flow${open ? '' : ' dim'}" d="${d}"/>`;
+  }
+  if (routeIdx) h += `<polyline class="route" points="${routeIdx.map(i => centre(i).join(',')).join(' ')}"/>`;
+  hallG.innerHTML = h;
+}
+addEventListener('resize', drawHalls);
+
+/* ---------- A* over the corridors (the way out) ---------- */
+function astar() {
+  const n = order.length, goal = n - 1, nb = i => [i - 1, i + 1].filter(j => j >= 0 && j < n);
+  const hz = i => { const a = pos(i), b = pos(goal); return Math.abs(a[0] - b[0]) + Math.abs(a[1] - b[1]); };
+  const g = { 0: 0 }, came = {}, open = [0], seen = [];
+  while (open.length) {
+    open.sort((x, y) => (g[x] + hz(x)) - (g[y] + hz(y)));
+    const cur = open.shift(); seen.push(cur); if (cur === goal) break;
+    for (const j of nb(cur)) { const ng = g[cur] + 1; if (g[j] === undefined || ng < g[j]) { g[j] = ng; came[j] = cur; if (!open.includes(j)) open.push(j); } }
+  }
+  const path = [goal]; while (path[0] !== 0) { const p = came[path[0]]; if (p === undefined) return { path: null, seen }; path.unshift(p); }
+  return { path, seen };
+}
+async function showWayOut() {
+  tiles.forEach(t => t && t.classList.remove('onroute')); routeIdx = null; drawHalls();
+  const { path, seen } = astar();
+  for (const i of path) { tiles[i].classList.add('onroute'); routeIdx = path.slice(0, path.indexOf(i) + 1); drawHalls(); await new Promise(r => setTimeout(r, 120)); }
+  const done = escapedSet(), locked = path.filter(i => order[i].kind === 'room' && !done.has(order[i].r.key));
+  $('sAlgo').innerHTML = `A* checked <b>${seen.length}</b> tiles; the way out is <b>${path.length - 1}</b> corridors long.` +
+    (locked.length ? ` Still locked on the way: ${locked.map(i => order[i].r.label).join(', ')}.` : ' Every room on the way is open!');
+  if (!locked.length) {
+    const s = loadG(); if (!s.finished) { s.finished = Date.now(); store.set('ns-game', JSON.stringify(s)); }
+    const secs = Math.round((s.finished - (s.t0 || s.finished)) / 1000);
+    $('winText').textContent = `You escaped every room in ${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')}.`;
+    setTimeout(() => $('win').classList.remove('hidden'), 400);
+  }
+}
+
+/* ---------- solo run panel ---------- */
+let lockT = 0;
+function lockMsg(t) { let m = document.getElementById('lockMsg'); if (!m) { m = document.createElement('div'); m.id = 'lockMsg'; document.body.appendChild(m); } m.innerHTML = t; m.style.display = ''; clearTimeout(lockT); lockT = setTimeout(() => m.style.display = 'none', 2600); }
+function nextRoom() { const done = escapedSet(); return allRooms().find(r => !r.soon && !done.has(r.key)); }
+function render() {
+  G = loadG();
+  const rooms = allRooms().filter(r => !r.soon), done = escapedSet();
+  $('sEsc').textContent = rooms.filter(r => done.has(r.key)).length + '/' + rooms.length;
+  const nx = nextRoom();
+  if (nx) {
+    $('sNext').innerHTML = done.size ? `The door creaks open. Next: <b>${esc(nx.label)}</b>. Find its 6 pieces and solve the puzzle on the door.`
+      : `You wake up in <b>${esc(nx.label)}</b>. Six puzzle pieces are hidden on things in this room. Solve the riddles to find them.`;
+    $('bPlay').onclick = e => { e.preventDefault(); openRoom(nx); }; $('bPlay').style.display = '';
+  } else {
+    $('sNext').innerHTML = 'Every door is open. Press <b>Show the way out</b> and walk free.';
+    $('bPlay').style.display = 'none';
+  }
+  build();
+}
+function tickTime() {
+  const s0 = loadG(); let s = 0;
+  if (s0.t0 && Date.now() - s0.t0 < 12 * 3600e3 || s0.finished) s = Math.round(((s0.finished || Date.now()) - s0.t0) / 1000);
+  $('sTime').textContent = Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
+}
+function reset() { store.set('ns-game', '{}'); routeIdx = null; $('win').classList.add('hidden'); render(); }
+$('bRoute').onclick = showWayOut;
+$('bReset').onclick = () => { if (confirm('Start a new game? Your progress will be cleared.')) reset(); };
+$('bAgain').onclick = reset;
+
+/* ---------- opening a room ---------- */
+function roomURL(R, extra) {
+  const base = R.custom ? 'room.html?src=' + encodeURIComponent(R.src) + '&name=' + encodeURIComponent(R.key) : R.href;
+  return base + '&game=1' + (extra || '');
+}
+function openRoom(R, extra) {
+  if (R.soon) return;
+  if (R.custom && R.objectsData) { try { sessionStorage.setItem('ns-room-objects:' + R.key, JSON.stringify(R.objectsData)); } catch (e) {} }
+  const url = roomURL(R, extra);
+  if (mp.role === 'solo') { location.href = url; return; }
+  // in a shared game the room opens on top of the grid, so the connection to the other players stays alive
+  const box = $('play'); box.innerHTML = `<iframe src="${url}" allow="fullscreen; xr-spatial-tracking" title="${esc(R.label)}"></iframe>`;
+  box.classList.remove('hidden'); document.body.style.overflow = 'hidden';
+}
+function closeRoom() { $('play').classList.add('hidden'); $('play').innerHTML = ''; document.body.style.overflow = ''; mpPose(null); render(); }
+
+/* ---------- search every room ---------- */
+let index = [];
+async function buildIndex() {
+  const out = [];
+  for (const R of allRooms()) {
+    if (R.soon) continue;
+    let list = [];
+    try { list = R.custom ? (R.objectsData || []) : await (await fetch(R.objects)).json(); } catch (e) {}
+    list.forEach(o => out.push({ name: o.name, cat: o.door ? 'Exit' : o.cat, room: R }));
+    out.push({ name: R.label, cat: 'Room', room: R, isRoom: true });
+  }
+  index = out;
+}
+function lev(a, b) { const m = a.length, n = b.length, d = Array.from({ length: m + 1 }, (_, i) => [i]); for (let j = 1; j <= n; j++) d[0][j] = j;
+  for (let i = 1; i <= m; i++) for (let j = 1; j <= n; j++) d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); return d[m][n]; }
+function score(q, name) {
+  const n = name.toLowerCase(); if (n.includes(q)) return n.startsWith(q) ? 0 : 1;
+  return Math.min(...n.split(/[\s()]+/).filter(Boolean).map(w => lev(q, w.slice(0, q.length + 1)))) + 1.5;
+}
+let sel = 0, hits = [];
+function showResults() {
+  const q = $('q').value.trim().toLowerCase(), box = $('results');
+  if (!q) { box.classList.add('hidden'); return; }
+  hits = index.map(h => ({ h, s: score(q, h.name) })).filter(x => x.s <= 2.6).sort((a, b) => a.s - b.s).slice(0, 8).map(x => x.h);
+  sel = 0;
+  box.innerHTML = hits.length ? hits.map((h, i) => `<a href="#" data-i="${i}" class="${i ? '' : 'on'}"><i class="ti ${h.isRoom ? 'ti-door' : 'ti-map-pin'}"></i><span>${esc(h.name)}</span><small>${h.isRoom ? 'room' : esc(h.room.label)}</small></a>`).join('')
+    : '<div class="msg" style="padding:10px">Nothing called that in any room.</div>';
+  box.classList.remove('hidden');
+  box.querySelectorAll('a').forEach(a => a.onclick = e => { e.preventDefault(); go(hits[+a.dataset.i]); });
+}
+function go(h) {
+  if (!h) return;
+  const extra = h.isRoom ? '' : '&goto=' + encodeURIComponent(h.name);
+  // search is a free-roam jump: no game card in the way
+  if (mp.role === 'solo') { location.href = (h.room.custom ? roomURL(h.room).replace('&game=1', '') : h.room.href) + extra; return; }
+  openRoom(h.room, extra);
+}
+$('q').addEventListener('input', showResults);
+$('q').addEventListener('keydown', e => {
+  const links = [...$('results').querySelectorAll('a')];
+  if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); sel = (sel + (e.key === 'ArrowDown' ? 1 : -1) + links.length) % Math.max(1, links.length); links.forEach((a, i) => a.classList.toggle('on', i === sel)); }
+  if (e.key === 'Enter') { e.preventDefault(); go(hits[sel]); }
+  if (e.key === 'Escape') $('results').classList.add('hidden');
+});
+document.addEventListener('click', e => { if (!e.target.closest('.search')) $('results').classList.add('hidden'); });
+
+/* =====================================================================
+   PLAY WITH FRIENDS
+   Peer-to-peer with PeerJS (WebRTC). The host's browser is the server:
+   it keeps the player list, everyone's progress and the rooms people add,
+   and sends updates to everyone. The code is the host's peer id.
+   ===================================================================== */
+const PREFIX = 'namma-escape-grid-v1-';
+const COLORS = ['#e34b4b', '#3b82f6', '#22c55e', '#f472b6', '#f59e0b', '#eab308', '#a855f7', '#22d3ee', '#84cc16', '#f8fafc'];
+const mp = { role: 'solo', code: '', me: '', peer: null, conns: [], host: null, players: {}, rooms: [] };
+function myName() { const v = ($('myName').value || store.get('ns-name') || '').trim(); return v || 'Player'; }
+function setMsg(t, err) { $('mpMsg').textContent = t || ''; $('mpMsg').classList.toggle('err', !!err); }
+function newCode() { const A = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; let s = ''; for (let i = 0; i < 6; i++) s += A[Math.floor(Math.random() * A.length)]; return s; }
+function needPeer() { if (typeof Peer === 'undefined') { setMsg('Could not load the multiplayer library. Check your internet connection and refresh.', true); return false; } return true; }
+function showTab(t) {
+  document.querySelectorAll('#mpTabs button').forEach(b => b.classList.toggle('on', b.dataset.t === t));
+  $('soloBox').classList.toggle('hidden', t !== 'solo'); $('mpBox').classList.toggle('hidden', t !== 'mp');
+}
+document.querySelectorAll('#mpTabs button').forEach(b => b.onclick = () => showTab(b.dataset.t));
+$('bHost').onclick = () => { showTab('mp'); if (mp.role === 'solo') { $('myName').focus(); if ($('myName').value.trim()) host(); } };
+$('bJoin').onclick = () => { showTab('mp'); $('joinCode').focus(); };
+$('bHost2').onclick = host; $('bJoin2').onclick = () => join($('joinCode').value);
+$('joinCode').addEventListener('keydown', e => { if (e.key === 'Enter') join($('joinCode').value); });
+$('myName').value = store.get('ns-name') || '';
+$('myName').addEventListener('change', () => store.set('ns-name', $('myName').value.trim()));
+
+function addPlayer(id, name) {
+  if (!mp.players[id]) { const used = Object.values(mp.players).map(p => p.color); mp.players[id] = { id, name, color: COLORS.find(c => !used.includes(c)) || COLORS[0], escaped: [], room: null }; }
+  else mp.players[id].name = name;
+}
+function host() {
+  if (!needPeer()) return;
+  store.set('ns-name', myName());
+  const code = newCode(); setMsg('Creating the game…');
+  const peer = new Peer(PREFIX + code);
+  peer.on('open', () => {
+    Object.assign(mp, { role: 'host', code, me: 'host', peer, players: {}, rooms: [] });
+    addPlayer('host', myName());
+    goLive(); setMsg('Share the code. Friends can join any time.');
+  });
+  peer.on('connection', conn => {
+    conn.on('data', m => onHostData(conn, m));
+    conn.on('close', () => { delete mp.players[conn.peer]; mp.conns = mp.conns.filter(c => c !== conn); broadcast(); renderLive(); });
+    mp.conns.push(conn);
+  });
+  peer.on('error', e => setMsg(e.type === 'unavailable-id' ? 'That code is taken, try again.' : 'Connection problem: ' + (e.type || e), true));
+}
+function onHostData(conn, m) {
+  if (!m || !m.t) return;
+  if (m.t === 'hello') { addPlayer(conn.peer, String(m.name || 'Player').slice(0, 14)); conn.send({ t: 'welcome', you: conn.peer }); sendRooms(); }
+  const P = mp.players[conn.peer]; if (!P) return;
+  if (m.t === 'pose') Object.assign(P, { room: m.room, x: m.x, z: m.z, yaw: m.yaw, found: m.found, total: m.total });
+  if (m.t === 'escaped' && !P.escaped.includes(m.room)) P.escaped.push(m.room);
+  if (m.t === 'addRoom' && m.room && !mp.rooms.some(r => r.name === m.room.name)) { mp.rooms.push(Object.assign({}, m.room, { owner: P.name })); sendRooms(); render(); buildIndex(); }
+  broadcast(); renderLive();
+}
+function sendRooms() { mp.conns.forEach(c => c.open && c.send({ t: 'rooms', rooms: mp.rooms })); }
+function broadcast() { const msg = { t: 'players', players: mp.players }; mp.conns.forEach(c => c.open && c.send(msg)); }
+function join(code) {
+  code = String(code || '').trim().toUpperCase(); if (code.length < 4) { setMsg('Type the 6-letter code from the host.', true); return; }
+  if (!needPeer()) return;
+  store.set('ns-name', myName()); setMsg('Joining ' + code + '…');
+  const peer = new Peer();
+  peer.on('open', () => {
+    const conn = peer.connect(PREFIX + code, { reliable: true });
+    const t = setTimeout(() => { if (mp.role === 'solo') setMsg('No game found with that code. Check it with the host.', true); }, 9000);
+    conn.on('open', () => { clearTimeout(t); Object.assign(mp, { role: 'guest', code, peer, host: conn, players: {}, rooms: [] }); conn.send({ t: 'hello', name: myName() }); });
+    conn.on('data', m => {
+      if (!m || !m.t) return;
+      if (m.t === 'welcome') { mp.me = m.you; goLive(); setMsg('You are in. Play the rooms in any order.'); }
+      if (m.t === 'players') { mp.players = m.players; renderLive(); renderPlayersOnBoard(); sendToRoom(); }
+      if (m.t === 'rooms') { mp.rooms = m.rooms; render(); buildIndex(); }
+    });
+    conn.on('close', () => { setMsg('The host closed the game.', true); leave(true); });
+  });
+  peer.on('error', e => setMsg(e.type === 'peer-unavailable' ? 'No game found with that code.' : 'Connection problem: ' + (e.type || e), true));
+}
+function leave(silent) {
+  try { mp.peer && mp.peer.destroy(); } catch (e) {}
+  Object.assign(mp, { role: 'solo', code: '', me: '', peer: null, conns: [], host: null, players: {}, rooms: [] });
+  $('mpIdle').classList.remove('hidden'); $('mpLive').classList.add('hidden'); if (!silent) setMsg('');
+  history.replaceState(null, '', 'grid.html'); render(); buildIndex();
+}
+$('bLeave').onclick = () => leave();
+$('bCopy').onclick = () => { const u = location.origin + location.pathname + '?join=' + mp.code; (navigator.clipboard ? navigator.clipboard.writeText(u) : Promise.reject()).then(() => setMsg('Invite link copied.')).catch(() => setMsg(u)); };
+function goLive() {
+  $('mpIdle').classList.add('hidden'); $('mpLive').classList.remove('hidden');
+  $('mpCode').textContent = mp.code;
+  $('mpRole').innerHTML = mp.role === 'host' ? 'You are the <b>host</b>. Keep this tab open: your browser runs the game.' : 'Joined the game hosted by <b>' + esc((mp.players.host || {}).name || 'the host') + '</b>.';
+  renderLive(); render();
+}
+function renderLive() {
+  if (mp.role === 'solo') return;
+  const rooms = allRooms().filter(r => !r.soon).length;
+  $('players').innerHTML = Object.values(mp.players).map(p => `<div class="player"><span class="bean" style="background:${p.color};color:${p.color}"></span><b>${esc(p.name)}${p.id === mp.me ? ' (you)' : ''}${p.id === 'host' ? ' 👑' : ''}</b>
+    <small>${(p.escaped || []).length}/${rooms} escaped<br>${p.room ? 'in ' + esc(p.room) + (p.total ? ' · ' + p.found + '/' + p.total + ' pieces' : '') : 'on the grid'}</small></div>`).join('');
+  if (mp.role === 'host') $('mpRole').innerHTML = 'You are the <b>host</b>. Keep this tab open: your browser runs the game.';
+  renderPlayersOnBoard();
+}
+function renderPlayersOnBoard() {
+  order.forEach((c, i) => {
+    if (c.kind !== 'room' || !tiles[i]) return;
+    const av = tiles[i].querySelector('.avatars'), dd = tiles[i].querySelector('.doneDots'); if (!av) return;
+    const ps = Object.values(mp.players || {});
+    av.innerHTML = ps.filter(p => p.room === c.r.key).map(p => `<span class="bean" title="${esc(p.name)}" style="background:${p.color};color:${p.color}"></span>`).join('');
+    dd.innerHTML = ps.filter(p => (p.escaped || []).includes(c.r.key)).map(p => `<i title="${esc(p.name)} escaped" style="background:${p.color}"></i>`).join('');
+  });
+}
+// my own moves inside a room, coming up from the room page
+function mpPose(m) {
+  const me = mp.players[mp.me]; if (!me) return;
+  if (m) Object.assign(me, { room: m.room, x: m.x, z: m.z, yaw: m.yaw, found: m.found, total: m.total }); else me.room = null;
+  if (mp.role === 'host') { broadcast(); renderLive(); sendToRoom(); }
+  else if (mp.host && mp.host.open) mp.host.send(Object.assign({ t: 'pose' }, m || { room: null }));
+}
+function sendToRoom() {
+  const f = $('play').querySelector('iframe'); if (!f) return;
+  const players = Object.values(mp.players).filter(p => p.id !== mp.me && p.room).map(p => ({ name: p.name, color: p.color, room: p.room, x: p.x, z: p.z, yaw: p.yaw || 0 }));
+  try { f.contentWindow.postMessage({ ns: 1, type: 'players', players }, location.origin); } catch (e) {}
+}
+setInterval(() => { if (mp.role === 'host') { broadcast(); sendToRoom(); } }, 300);
+addEventListener('message', e => {
+  if (e.origin !== location.origin || !e.data || !e.data.ns) return;
+  const m = e.data;
+  if (m.type === 'close') closeRoom();
+  if (m.type === 'pose' && mp.role !== 'solo') mpPose(m);
+  if (m.type === 'escaped') {
+    if (mp.role === 'host') { const me = mp.players.host; if (me && !me.escaped.includes(m.room)) me.escaped.push(m.room); broadcast(); renderLive(); }
+    else if (mp.host && mp.host.open) { mp.host.send({ t: 'escaped', room: m.room }); const me = mp.players[mp.me]; if (me && !me.escaped.includes(m.room)) me.escaped.push(m.room); }
+    render();
+  }
+});
+
+/* ---------- add your own room ---------- */
+function openAdd() { $('addModal').classList.remove('hidden'); $('arMsg').textContent = ''; }
+function myClues(name) {
+  try { return JSON.parse(store.get('ns-pois:' + name) || '[]').filter(P => P.cat === 'Clue' || P.cat === 'Exit').map(P => Object.assign({}, P, P.cat === 'Exit' ? { door: true } : {})); } catch (e) { return []; }
+}
+$('bAddRoom').onclick = openAdd;
+$('arClose').onclick = () => $('addModal').classList.add('hidden');
+$('arSetup').onclick = () => {
+  const name = $('arName').value.trim(), src = $('arSrc').value.trim();
+  if (!name || !/^https?:\/\//.test(src)) { $('arMsg').textContent = 'Give the room a name and paste a full https:// link to the scan.'; return; }
+  window.open('room.html?src=' + encodeURIComponent(src) + '&name=' + encodeURIComponent(name), '_blank');
+  $('arMsg').textContent = 'Your room opened in a new tab. Tag 6 Clues (each with a riddle) and 1 Exit, then come back and press Add to grid.';
+};
+$('arAdd').onclick = () => {
+  const name = $('arName').value.trim(), src = $('arSrc').value.trim();
+  if (!name || !/^https?:\/\//.test(src)) { $('arMsg').textContent = 'Give the room a name and paste a full https:// link to the scan.'; return; }
+  const objects = myClues(name), clues = objects.filter(o => o.riddle).length, exit = objects.some(o => o.door);
+  if (clues < 1 || !exit) { $('arMsg').textContent = `Found ${clues} clue${clues === 1 ? '' : 's'} and ${exit ? 'an' : 'no'} exit for "${name}". Press Set up clues and tag them first (6 clues + 1 exit works best).`; return; }
+  const room = { name, src, objects };
+  if (mp.role === 'host') { if (!mp.rooms.some(r => r.name === name)) mp.rooms.push(Object.assign(room, { owner: mp.players.host.name })); sendRooms(); render(); buildIndex(); }
+  else if (mp.host && mp.host.open) mp.host.send({ t: 'addRoom', room });
+  $('addModal').classList.add('hidden'); setMsg(`"${name}" added with ${clues} clues.`);
+};
+
+/* ---------- start ---------- */
+render(); tickTime(); setInterval(tickTime, 1000); buildIndex();
+addEventListener('focus', () => { if (mp.role === 'solo') render(); });
+const J = new URLSearchParams(location.search).get('join');
+if (J) { showTab('mp'); $('joinCode').value = J.toUpperCase(); if ($('myName').value.trim()) join(J); else { $('myName').focus(); setMsg('Type your name, then press Join.'); } }
+</script>
+</body>
+</html>

@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Processing · Namma Space</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.19.0/dist/tabler-icons.min.css">
+<style>
+  :root {
+    --teal-950: #061d21; --teal-900: #08262b; --teal-800: #0f3d44; --teal-700: #145058;
+    --green: #2bb673; --green-light: #7df0b5; --mint: #ddf3ea; --blue: #3ba7ff; --yellow: #f2c94c;
+    --text: #eaf7f1; --muted: #9cc9ba; --panel: rgba(15, 61, 68, 0.86); --line: rgba(43, 182, 115, 0.38);
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; color: var(--text); font-family: Inter, system-ui, sans-serif; }
+  body { background: var(--teal-950); background-image: radial-gradient(circle at 50% 20%, rgba(20,80,88,.5), transparent 60%), repeating-conic-gradient(var(--teal-900) 0 25%, var(--teal-950) 0 50%); background-size: auto, 56px 56px; min-height: 100vh; }
+  a { color: inherit; }
+  .display { font-family: Anton, Impact, sans-serif; letter-spacing: .06em; text-transform: uppercase; }
+  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; box-shadow: 0 10px 30px rgba(0,0,0,.35); }
+  nav { position: sticky; top: 0; z-index: 10; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 20px; background: rgba(6,29,33,.82); backdrop-filter: blur(8px); border-bottom: 1px solid rgba(43,182,115,.18); }
+  .brand { display: flex; align-items: center; gap: 10px; text-decoration: none; }
+  .mark { width: 34px; height: 34px; border-radius: 9px; background: var(--green); color: var(--teal-900); display: grid; place-items: center; font-size: 20px; }
+  .brand b { font-family: Anton, Impact, sans-serif; letter-spacing: .06em; font-size: 18px; color: var(--mint); font-weight: 400; }
+  .links { display: flex; gap: 4px; }
+  .links a { text-decoration: none; font-size: 13.5px; font-weight: 500; padding: 8px 12px; border-radius: 9px; color: var(--muted); display: inline-flex; gap: 6px; align-items: center; }
+  .links a:hover, .links a.on { color: var(--mint); background: rgba(43,182,115,.14); }
+  @media (max-width: 640px) { .links a span { display: none; } .links a { padding: 8px; font-size: 18px; } }
+  main { max-width: 900px; margin: 0 auto; padding: 22px 16px 50px; }
+  h1 { font-size: clamp(30px, 6vw, 44px); color: var(--mint); margin: 0 0 6px; }
+  .lead { color: var(--muted); font-size: 15px; line-height: 1.5; margin: 0 0 18px; }
+  .note { padding: 14px 16px; display: flex; gap: 12px; margin-bottom: 18px; border-color: rgba(59,167,255,.5); }
+  .note i { font-size: 24px; color: var(--blue); flex: none; }
+  .note p { margin: 0; font-size: 13.5px; line-height: 1.5; color: var(--mint); }
+  .stage { display: grid; grid-template-columns: 54px 1fr auto; gap: 14px; align-items: center; padding: 14px 16px; margin-bottom: 10px; opacity: .45; transition: opacity .3s, border-color .3s; }
+  .stage.on, .stage.done { opacity: 1; }
+  .stage.on { border-color: var(--blue); }
+  .ic { width: 54px; height: 54px; border-radius: 14px; background: var(--teal-700); display: grid; place-items: center; font-size: 26px; color: var(--green-light); position: relative; }
+  .stage.done .ic { background: var(--green); color: var(--teal-900); }
+  .stage.on .ic::after { content: ""; position: absolute; inset: -4px; border-radius: 17px; border: 3px solid var(--blue); border-right-color: transparent; animation: spin 1s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .stage b { font-size: 15.5px; display: block; }
+  .stage small { color: var(--muted); font-size: 12.8px; line-height: 1.45; display: block; margin-top: 2px; }
+  .res { font-size: 13px; font-weight: 600; color: var(--green-light); text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  @media (max-width: 600px) { .stage { grid-template-columns: 44px 1fr; } .ic { width: 44px; height: 44px; font-size: 22px; } .res { grid-column: 2; text-align: left; } }
+  .row { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 18px; }
+  .primary { padding: 14px 22px; border-radius: 12px; background: var(--green); color: var(--teal-900); font-weight: 700; text-decoration: none; display: inline-flex; gap: 8px; align-items: center; box-shadow: 0 4px 0 #17855a; border: 0; font: inherit; font-weight: 700; cursor: pointer; }
+  .ghost { padding: 13px 18px; border-radius: 12px; border: 1px solid var(--line); background: rgba(255,255,255,.04); text-decoration: none; display: inline-flex; gap: 8px; align-items: center; font-weight: 500; font-size: 14px; color: var(--text); cursor: pointer; font-family: inherit; }
+</style>
+</head>
+<body>
+<nav>
+  <a class="brand" href="index.html"><span class="mark"><i class="ti ti-door-exit"></i></span><b>NAMMA SPACE</b></a>
+  <div class="links">
+    <a  href="grid.html"><i class="ti ti-device-gamepad-2"></i><span>Escape Grid</span></a>
+    <a  href="room.html"><i class="ti ti-3d-cube-sphere"></i><span>3D room</span></a>
+    <a  href="plan.html"><i class="ti ti-layout-board"></i><span>Floor plan</span></a>
+    <a  href="capture.html"><i class="ti ti-video"></i><span>Capture</span></a>
+    <a class="on" href="process.html"><i class="ti ti-cpu"></i><span>Processing</span></a>
+    <a  href="about.html"><i class="ti ti-info-circle"></i><span>About</span></a>
+  </div>
+</nav>
+<main>
+  <h1 class="display">From video to 3D room</h1>
+  <p class="lead">Six steps turn a phone video into a room you can walk through, search and get routed in. Below is a replay of how <b id="rname">our room</b> was processed, with its real results.</p>
+  <div class="note panel"><i class="ti ti-info-circle"></i><p>Building the 3D room needs a graphics card and takes about 1.5 hours, so it does not run inside this web page. COLMAP runs in a free Google Colab notebook (step 2), Brush trains on an ordinary laptop (step 3), and our Python scripts do the rest (steps 1, 4, 5, 6). Every step is open source in our code repository.</p></div>
+
+  <div class="panel" style="padding:14px;margin-bottom:18px">
+    <b style="display:block;margin-bottom:8px;color:var(--mint)">The original video (4.6 min, filmed on one phone)</b>
+    <video src="room_video.mp4" controls playsinline preload="metadata" style="width:100%;border-radius:10px;background:#000;display:block"></video>
+  </div>
+  <div id="stages"></div>
+
+  <div class="row">
+    <button class="ghost" id="replay"><i class="ti ti-player-play"></i> Replay</button>
+    <a class="primary" href="plan.html"><i class="ti ti-layout-board"></i> See the floor plan</a>
+    <a class="ghost" href="room.html"><i class="ti ti-3d-cube-sphere"></i> Go straight to 3D</a>
+  </div>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+const S = [
+  { i: 'ti-photo', t: 'Pick the sharp frames', d: 'Frames are pulled from the video and the blurry ones are thrown out (variance of the Laplacian). In the Hostel room 11 of 156 frames were removed.', r: R => (R.frames_kept || '~150-1,200') + ' frames' },
+  { i: 'ti-camera', t: 'Find where the phone was (COLMAP)', d: 'COLMAP on a free Colab GPU: sequential matching with loop detection. When a room was filmed in two videos we add bridge pairs between them so it solves as one room.', r: R => (R.frames || '?') + ' camera positions' },
+  { i: 'ti-3d-cube-sphere', t: 'Train the Gaussian splats (Brush)', d: 'Brush on our own laptops grows ~2 million coloured blobs until every camera view matches the real frame. We cap image size at 1280 px so it fits in laptop memory.', r: R => '10,000-25,000 steps' },
+  { i: 'ti-ruler-measure', t: 'Level, straighten and scale', d: 'Our Python scripts find the floor plane, line the walls up with the axes and set real-world size (from the phone height and known furniture sizes). The Hostel room re-scan was also lined up with its first scan to add back a corner the new video missed.', r: R => R.dims ? R.dims.w.toFixed(1) + ' × ' + R.dims.d.toFixed(1) + ' m' : 'done' },
+  { i: 'ti-wand', t: 'Tidy (outside only)', d: 'Splats outside the room walls and see-through specks are dropped; nothing inside the room is removed. In the Peacock room plain backdrop planes coloured from the scan sit behind the real walls to hide holes.', r: R => R.splats ? (R.splats / 1e6).toFixed(1) + ' M splats kept' : 'done' },
+  { i: 'ti-layout-board', t: 'Walls map, objects and floor plan', d: 'A 10 cm walls-and-furniture map (stops you walking through things and feeds A*), every object picked out of the scan by region growing (for search, glow and puzzle pieces), the floor plan and a capture report.', r: R => R.report ? 'Grade ' + R.report.grade + ' (' + R.report.score + '/100)' : 'done' }
+];
+let R = {};
+function render() {
+  $('stages').innerHTML = S.map((s, k) => '<div class="stage panel" id="s' + k + '"><div class="ic"><i class="ti ' + s.i + '"></i></div><div><b>' + (k + 1) + '. ' + s.t + '</b><small>' + s.d + '</small></div><div class="res" id="r' + k + '"></div></div>').join('');
+}
+let timer = null;
+function replay() {
+  clearTimeout(timer); render();
+  let k = 0;
+  const step = () => {
+    if (k > 0) { $('s' + (k - 1)).classList.replace('on', 'done'); $('r' + (k - 1)).textContent = S[k - 1].r(R); }
+    if (k < S.length) { $('s' + k).classList.add('on'); k++; timer = setTimeout(step, 1100); }
+  };
+  step();
+}
+$('replay').onclick = replay;
+(async () => {
+  try { R = await (await fetch('room.json', { cache: 'no-store' })).json(); if (R.name) $('rname').textContent = R.name; } catch (e) {}
+  replay();
+})();
+</script>
+</body>
+</html>
