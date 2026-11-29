@@ -1,0 +1,107 @@
+[
+ {
+  "name": "Office chair",
+  "cat": "Furniture",
+  "x": 0.462,
+  "y": 1.348,
+  "z": 1.457,
+  "riddle": "Wheels but I go nowhere, arms but no hands. I wait in front of the desk."
+ },
+ {
+  "name": "Peacock curtain",
+  "cat": "Window",
+  "x": 0.5,
+  "y": 2.3,
+  "z": 1.663,
+  "riddle": "A hundred eyes and not one can see. I hang where the daylight comes in."
+ },
+ {
+  "name": "Rubik's cube",
+  "cat": "Toys",
+  "x": 0.935,
+  "y": 1.034,
+  "z": 0.997,
+  "riddle": "Six colourful faces, all mixed up. I sit on the desk waiting to be solved."
+ },
+ {
+  "name": "Bookshelf",
+  "cat": "Furniture",
+  "x": -1.382,
+  "y": 2.153,
+  "z": 0.441,
+  "riddle": "Full of stories but I never talk. Look for the clock on my shelves."
+ },
+ {
+  "name": "Wardrobe",
+  "cat": "Furniture",
+  "x": -1.172,
+  "y": 2.173,
+  "z": -0.717,
+  "riddle": "Tall and beige, I keep the clothes. My doors stay shut along the wall."
+ },
+ {
+  "name": "Pillow",
+  "cat": "Bedding",
+  "x": 0.252,
+  "y": 0.933,
+  "z": -0.446,
+  "riddle": "Soft and white, I lie on blue. Rest your head on me."
+ },
+ {
+  "name": "Bed",
+  "cat": "Furniture",
+  "x": 0.318,
+  "y": 1.052,
+  "z": -0.87
+ },
+ {
+  "name": "Desk",
+  "cat": "Furniture",
+  "x": 1.275,
+  "y": 1.822,
+  "z": 0.863
+ },
+ {
+  "name": "Wooden door",
+  "cat": "Door",
+  "x": -1.75,
+  "y": 1.4,
+  "z": 1.4,
+  "door": true
+ },
+ {
+  "name": "Blanket",
+  "cat": "Bedding",
+  "x": -0.317,
+  "y": 1.239,
+  "z": -1.341
+ },
+ {
+  "name": "Table fan",
+  "cat": "Device",
+  "x": -0.93,
+  "y": 1.95,
+  "z": -1.656
+ },
+ {
+  "name": "Laundry basket",
+  "cat": "Furniture",
+  "x": 1.356,
+  "y": 0.815,
+  "z": 0.141
+ },
+ {
+  "name": "Monitor",
+  "cat": "Device",
+  "x": 1.213,
+  "y": 1.463,
+  "z": 0.445
+ },
+ {
+  "name": "Water bottle",
+  "cat": "Other",
+  "x": 1.119,
+  "y": 1.251,
+  "z": 0.988
+ }
+]

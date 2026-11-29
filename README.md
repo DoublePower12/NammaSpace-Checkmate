@@ -39,6 +39,17 @@ To deploy, drag the `site` folder onto Netlify Drop (https://app.netlify.com/dro
 | Search a clue object | G | Green button |
 | Light mode | B | Light panel |
 
+## Test with sample data
+
+`test/` holds a small sample from the Peacock room: 50,000 splats, its walls map and its tagged objects.
+
+```
+pip install -r requirements.txt
+python test/test_pipeline.py
+```
+
+It reads the splats, decodes the walls map, and runs A* from the room centre to every object, printing whether each one can be reached.
+
 ## How it was made
 
 1. **Film.** One unbroken phone video per room (1080p, 1× lens, focus and exposure locked): three loops at chest, waist and head height, every corner, and a circle round each key object. Full rules are in our SOP.
@@ -50,7 +61,7 @@ To deploy, drag the `site` folder onto Netlify Drop (https://app.netlify.com/dro
 7. **Checks.** Real-vs-3D views come from the COLMAP camera poses (`pipeline/colmap/`), and the capture report scores coverage, sharpness, steadiness and length (`pipeline/media/report.py`).
 8. **Build.** `pipeline/build/assemble.py`, `pages.py` and `plans.py` write everything into `site/`.
 
-The scripts in `pipeline/` are the exact ones we ran. They use Python 3 with numpy, scipy and Pillow, and some file paths inside them point to our own working folders, so edit those before rerunning.
+The scripts in `pipeline/` are the exact ones we ran. They use Python 3 with numpy, scipy and Pillow (see `requirements.txt`), and some file paths inside them point to our own working folders, so edit those before rerunning.
 
 ## What we changed by hand
 
