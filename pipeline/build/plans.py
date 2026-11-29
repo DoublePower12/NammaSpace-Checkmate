@@ -125,6 +125,10 @@ def draw_plan(R, path, W=768):
         rects=[r for r in rects if r[4] not in ('Bed','Desk','Window seat','Pillows','Office chair')]
         for nm,x,z,w_,d_ in [('Bed',1.75,0.29,2.93,2.89),('Desk',-1.06,1.91,1.79,0.98),('Office chair',-1.06,1.05,0.5,0.5),('Window seat',-3.17,0.03,0.95,4.68)]:
             rects.append([x-w_/2,z-d_/2,x+w_/2,z+d_/2,nm])
+    if R['id']==3:   # Guitar room: the same boxes the walls map makes solid (read off the scan's top view)
+        keep=[r for r in rects if r[4] in ('Desk',)]
+        rects=keep+[[-1.05,-0.6,0.66,2.1,'Bed'],[-1.65,1.45,-1.05,2.15,'Nightstand'],[-0.92,-1.97,0.3,-1.35,'Dresser'],
+                    [1.17,-0.225,1.61,0.375,'Chair'],[-2.07,0.08,-1.08,1.01,'Hanging chair']]
     for bx0,bz0,bx1,bz1,nm in rects:
         p_=P(max(bx0,x0),max(bz0,z0)); q_=P(min(bx1,x1),min(bz1,z1))
         d.rounded_rectangle([p_,q_],radius=5,fill=(43,182,115,60),outline=(125,240,181,255),width=2)

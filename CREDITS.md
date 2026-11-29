@@ -4,7 +4,7 @@
 
 - All four room captures (filmed by us on our own phones).
 - The website, viewer controls, walls map, A* directions, object tagging and search, floor plans, dollhouse view, real-vs-3D and capture-report pages.
-- The Escape Grid game: riddles, jigsaw pieces, room unlocking, levels and the multiplayer lobby.
+- The Escape Grid game: riddles, jigsaw pieces, difficulty levels and the multiplayer lobby.
 - The processing scripts in `pipeline/` (alignment, scaling, clean-up, object segmentation, walls map, reports).
 
 ## Libraries used by the website (loaded from jsDelivr)

@@ -15,7 +15,7 @@ R2=[("Front window","Window",1.5,3.3,"I have bars but I'm not a jail. From the b
     ("Bed (purple mattress)","Furniture",1.95,1.0,"My twin wears pink; I'm the one in purple.",dict(y=0.45,tol=65)),
     ("Table","Furniture",-1.35,-2.05,"Four legs, no feet, and a pile of things on top, far from the beds."),
     ("Back window","Window",-1.7,-3.3,"I'm the other window: the one behind you when you face the beds."),
-    ("Wardrobe","Furniture",-2.3,0.3,None,dict(y=1.2,maxR=0.9,tol=60)),("Study table","Furniture",2.5,-2.1,None),
+    ("Wardrobe","Furniture",-2.3,0.3,None,dict(y=1.2,maxR=0.9,tol=60)),
     ("Door","Door",-0.9,3.3,"EXIT")]   # room door: the one with the bag hanging on it (wall opposite the window)
 R3=[("Hanging chair","Furniture",-1.93,0.57,"I swing without a playground, hanging from the ceiling with a blue cushion.",dict(y=0.8,maxR=0.75)),
     ("Guitar","Music",-2.53,1.94,"Six strings and no voice of my own. I lean in the corner waiting for a song.",dict(y=0.7,maxR=0.6,tol=75)),

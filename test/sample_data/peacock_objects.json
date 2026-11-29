@@ -42,17 +42,17 @@
  {
   "name": "Pillow",
   "cat": "Bedding",
-  "x": 0.252,
-  "y": 0.933,
-  "z": -0.446,
+  "x": 0.476,
+  "y": 1.214,
+  "z": -1.338,
   "riddle": "Soft and white, I lie on blue. Rest your head on me."
  },
  {
   "name": "Bed",
   "cat": "Furniture",
-  "x": 0.318,
-  "y": 1.052,
-  "z": -0.87
+  "x": 0.39,
+  "y": 0.9,
+  "z": -0.628
  },
  {
   "name": "Desk",
@@ -77,8 +77,8 @@
   "z": -1.341
  },
  {
-  "name": "Table fan",
-  "cat": "Device",
+  "name": "Clothes hanger",
+  "cat": "Clothes",
   "x": -0.93,
   "y": 1.95,
   "z": -1.656

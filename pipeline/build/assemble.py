@@ -69,6 +69,15 @@ for k,ln in enumerate(lines):
             cv=json.load(open(V+'/colmap_views.json'))[nm]   # real camera poses from our COLMAP run: real-vs-3D photos and the filming path for the tour
             ln=ln.replace("video: ''","video: '%s'"%vid,1).replace("path: [], views: [] }","path: %s, views: %s%s }"%(json.dumps(cv['path'],separators=(',',':')),json.dumps(cv['views'],separators=(',',':')),(', report: '+json.dumps(reps[nm],separators=(',',':'))) if nm in reps else ''),1)
     lines[k]=ln
+# starting views: each room opens on its clearest, best-scanned part (picked by rendering candidate views)
+STARTS={'Our room':(-1.5,-0.3,-2.5,-0.15),'Hostel room':(-0.089,-1.103,-2.1739,-0.15),
+        'Guitar room':(-1.9,-1.0,-1.8,-0.2),'Peacock room':(0.1,0.9,0.0,-0.2)}
+for k,ln in enumerate(lines):
+    for nm,(sx,sz,yw,pt) in STARTS.items():
+        if ln.lstrip().startswith("{ name: '%s'"%nm):
+            ln,nsub=re.subn(r"start: \[[^\]]*\], yaw: [-0-9.]+", "start: [%s, 1.5, %s], yaw: %s, pitch: %s"%(sx,sz,yw,pt), ln, count=1)
+            assert nsub==1, nm
+    lines[k]=ln
 # collision with a clear lane to every clue (objs2/paths.py)
 gf=json.load(open(S+'/objs2/grids_final.json'))
 for k,ln in enumerate(lines):

@@ -1,0 +1,15 @@
+name,category,x,z,y,riddle,maxR,tol
+Office chair,Furniture,0.45,1.25,1.0,"Wheels but I go nowhere, arms but no hands. I wait in front of the desk.",0.4,40
+Peacock curtain,Window,0.5,1.68,1.6,A hundred eyes and not one can see. I hang where the daylight comes in.,0.9,75
+Rubik's cube,Toys,0.9,1.0,0.82,"Six colourful faces, all mixed up. I sit on the desk waiting to be solved.",0.12,50
+Bookshelf,Furniture,-1.35,0.4,1.2,Full of stories but I never talk. Look for the clock on my shelves.,0.5,70
+Wardrobe,Furniture,-1.5,-0.9,1.3,"Tall and beige, I keep the clothes. My doors stay shut along the wall.",0.8,60
+Pillow,Bedding,0.48,-1.34,0.93,"Soft and white, I lie on blue. Rest your head on me.",0.5,60
+Bed,Furniture,0.5,-1.0,0.75,,1.1,70
+Desk,Furniture,1.25,0.9,0.78,,0.6,60
+Wooden door,Door,-1.75,1.4,,EXIT,,
+Blanket,Bedding,-0.29,-1.37,1.03,,0.45,55
+Clothes hanger,Clothes,-0.91,-1.61,1.07,,0.45,55
+Laundry basket,Furniture,1.37,0.1,0.63,,0.45,55
+Monitor,Device,1.21,0.36,1.16,,0.45,55
+Water bottle,Other,1.16,1.0,0.97,,0.45,55

@@ -34,15 +34,18 @@ function boxDist(o, x, z) {
   return Math.hypot(dx, dz);
 }
 
-/* ---------- quests: 6 clue objects per room, each hides one jigsaw piece ---------- */
-const PCOLS = 3, PROWS = 2;
-// rooms are played in this order; each one is a little harder than the last
-const ORDER = ['Our room', 'Hostel room', 'Guitar room', 'Peacock room'];
-const LEVELS = [   // every level keeps the glow; later rooms just ask a bit more of you
-  { name: 'Easy',   glow: 1.8, guides: Infinity, inOrder: false, penalty: 0 },
-  { name: 'Medium', glow: 1.6, guides: 6, inOrder: false, penalty: 0 },
-  { name: 'Hard',   glow: 1.4, guides: 4, inOrder: true, penalty: 0 },
-  { name: 'Expert', glow: 1.2, guides: 3, inOrder: true, penalty: 10 }];
+/* ---------- quests: clue objects per room, each hides one jigsaw piece ---------- */
+let PCOLS = 3, PROWS = 2;
+const GRIDS = { 4: [2, 2], 6: [3, 2], 8: [4, 2], 9: [3, 3] };   // puzzle layout for each piece count
+// rooms are numbered in this order; each one has more pieces to find than the last
+const ORDER = ['Guitar room', 'Peacock room', 'Hostel room', 'Our room'];
+// the rules are the same on every level; a harder level just has more pieces to find
+const RULES = { glow: 1.8, guides: Infinity, inOrder: false, penalty: 0, decoys: false };
+const LEVELS = [
+  Object.assign({ name: 'Easy',   pieces: 4 }, RULES),
+  Object.assign({ name: 'Medium', pieces: 6 }, RULES),
+  Object.assign({ name: 'Hard',   pieces: 8 }, RULES),
+  Object.assign({ name: 'Expert', pieces: 9 }, RULES)];
 function levelOf(name) { const i = ORDER.indexOf(name); return LEVELS[Math.max(0, i)] || LEVELS[0]; }
 let LV = LEVELS[0];
 function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
@@ -55,6 +58,7 @@ function makeQuest(r) {
   if (!q.door && r.start) q.door = { name: 'Exit', x: r.start[0], y: 1.2, z: r.start[2], obj: null };
   q.decoys = objs.filter(o => !o.riddle && !o.door && o.cat !== 'Door' && o.cat !== 'Window').map(o => ({ name: o.name, obj: o, x: o.x, z: o.z, _decoy: true }));
   LV = r.custom ? LEVELS[0] : levelOf(key);
+  [PCOLS, PROWS] = GRIDS[q.clues.length] || [q.clues.length, 1];
   gstate.found = gstate.found || {}; gstate.escaped = gstate.escaped || {}; gstate.pieces = gstate.pieces || {};
   if (!gstate.pieces[key] || gstate.pieces[key].length !== q.clues.length) gstate.pieces[key] = shuffle(q.clues.map((_, i) => i));
   q.clues.forEach((c, i) => { c.piece = gstate.pieces[key][i]; });
@@ -69,8 +73,8 @@ function makeQuest(r) {
 let puzzleImg = null, pieceCanvases = [];
 function edgeSigns() {
   if (!gstate.edges) gstate.edges = {};
-  const k = quest.room;
-  if (!gstate.edges[k]) {
+  const k = quest.room, E0 = gstate.edges[k];
+  if (!E0 || E0.H.length !== PROWS - 1 || E0.V.length !== PROWS || (E0.V[0] || []).length !== PCOLS - 1) {
     const H = [], V = [];
     for (let r = 0; r < PROWS - 1; r++) { H.push([]); for (let c = 0; c < PCOLS; c++) H[r].push(Math.random() < .5 ? 1 : -1); }
     for (let r = 0; r < PROWS; r++) { V.push([]); for (let c = 0; c < PCOLS - 1; c++) V[r].push(Math.random() < .5 ? 1 : -1); }
@@ -78,11 +82,12 @@ function edgeSigns() {
   }
   return gstate.edges[k];
 }
-function edge(ctx, ax, ay, bx, by, s) {
+function edge(ctx, ax, ay, bx, by, s, S) {
+  // tab size comes from the piece's SHORT side (S), so tall or wide pieces never get tabs bigger than their margin
   if (!s) { ctx.lineTo(bx, by); return; }
-  const dx = bx - ax, dy = by - ay, L = Math.hypot(dx, dy), nx = dy / L, ny = -dx / L, h = 0.3 * L * s;
-  const P = t => [ax + dx * t, ay + dy * t];
-  const a = P(0.36), b = P(0.64), c1 = P(0.22), c2 = P(0.78);
+  const dx = bx - ax, dy = by - ay, L = Math.hypot(dx, dy), ux = dx / L, uy = dy / L, nx = uy, ny = -ux, h = 0.3 * S * s;
+  const P = d => [ax + ux * (L / 2 + d * S), ay + uy * (L / 2 + d * S)];
+  const a = P(-0.14), b = P(0.14), c1 = P(-0.28), c2 = P(0.28);
   ctx.lineTo(a[0], a[1]);
   ctx.bezierCurveTo(c1[0] + nx * h, c1[1] + ny * h, c2[0] + nx * h, c2[1] + ny * h, b[0], b[1]);
   ctx.lineTo(bx, by);
@@ -91,12 +96,13 @@ function piecePath(ctx, r, c, pw, ph, m) {
   const E = edgeSigns();
   const top = r > 0 ? -E.H[r - 1][c] : 0, bot = r < PROWS - 1 ? E.H[r][c] : 0;
   const left = c > 0 ? -E.V[r][c - 1] : 0, right = c < PCOLS - 1 ? E.V[r][c] : 0;
+  const S = Math.min(pw, ph);
   ctx.beginPath(); ctx.moveTo(m, m);
-  edge(ctx, m, m, m + pw, m, top); edge(ctx, m + pw, m, m + pw, m + ph, right);
-  edge(ctx, m + pw, m + ph, m, m + ph, bot); edge(ctx, m, m + ph, m, m, left); ctx.closePath();
+  edge(ctx, m, m, m + pw, m, top, S); edge(ctx, m + pw, m, m + pw, m + ph, right, S);
+  edge(ctx, m + pw, m + ph, m, m + ph, bot, S); edge(ctx, m, m + ph, m, m, left, S); ctx.closePath();
 }
 function makePieces(W) {
-  const H = W * puzzleImg.height / puzzleImg.width, pw = W / PCOLS, ph = H / PROWS, m = Math.ceil(Math.min(pw, ph) * 0.32);
+  const H = W * puzzleImg.height / puzzleImg.width, pw = W / PCOLS, ph = H / PROWS, m = Math.ceil(Math.min(pw, ph) * 0.3) + 3;   // tab peak is 0.225 x short side, plus room for the outline
   const out = [];
   for (let r = 0; r < PROWS; r++) for (let c = 0; c < PCOLS; c++) {
     const cv = document.createElement('canvas'); cv.width = pw + 2 * m; cv.height = ph + 2 * m;
@@ -257,19 +263,28 @@ function gInteract() {
 }
 function openJigsaw() {
   if (!puzzleImg) { escapeRoom(); return; }
-  const asp = puzzleImg.height / puzzleImg.width, W = Math.max(200, Math.min(460, innerWidth - 90, (innerHeight - 190) / (asp * 1.95))), H = W * asp;
-  const pcs = makePieces(W), m = pcs[0]._m, trayH = (H / PROWS + 2 * m) * 1.08;
-  const JW = Math.max(W + 2 * m, Math.min(720, innerWidth - 28) - 36), ox = (JW - W - 2 * m) / 2;
+  // size the board so the board AND every tray piece fit on screen without scrolling
+  const asp = puzzleImg.height / puzzleImg.width, n = PCOLS * PROWS;
+  const JW = Math.min(720, innerWidth - 28) - 36, avail = Math.min(innerHeight, 900) - 230;
+  const fit = (W, rows) => { const H = W * asp, pw = W / PCOLS, ph = H / PROWS, m = Math.ceil(Math.min(pw, ph) * 0.3) + 3;
+    return { H, m, cw: pw + 2 * m, ch: ph + 2 * m, total: H + 2 * m + 12 + rows * (ph + 2 * m) + (rows - 1) * 6 }; };
+  const best = rows => { const per = Math.ceil(n / rows); let W = Math.max(160, Math.min(460, innerWidth - 90));
+    while (W > 160 && (fit(W, rows).total > avail || per * fit(W, rows).cw * 0.85 > JW)) W -= 8; return W; };
+  // one row of tray pieces when the screen is wide enough to make the board bigger that way, else two
+  const W1 = best(1), W2 = n > 3 ? best(2) : 0, rows = W2 > W1 ? 2 : 1, W = Math.max(W1, W2), perRow = Math.ceil(n / rows);
+  const F = fit(W, rows), H = F.H, m = F.m, pcs = makePieces(W), trayY = H + 2 * m + 12;
+  const ox = (JW - W - 2 * m) / 2;
   gCard(`<h3>Put the puzzle together</h3><p style="margin:0;color:#9cc9ba">Drag each piece to where it belongs. The picture shows where you're going next.</p>
-    <div id="jig" style="width:${JW}px;height:${H + 2 * m + trayH + 10}px"><div class="board" style="left:${ox + m}px;top:${m}px;width:${W}px;height:${H}px"></div></div>
+    <div id="jig" style="width:${JW}px;height:${F.total}px"><div class="board" style="left:${ox + m}px;top:${m}px;width:${W}px;height:${H}px"></div></div>
     <div style="margin-top:8px;display:flex;gap:6px"><button id="gNo">Close</button></div>`, true);
   $('gNo').onclick = gClose;
   const jig = $('jig'), order = shuffle(pcs.map((_, i) => i));
   let placed = 0;
   order.forEach((idx, k) => {
     const cv = pcs[idx]; cv.className = 'pc';
-    const stepX = (JW - cv.width) / (pcs.length - 1);   // pieces fanned out in a tray under the board
-    cv._home = [k * stepX, H + 2 * m + 10 + (k % 2) * trayH * 0.05];
+    const inRow = Math.min(perRow, n - Math.floor(k / perRow) * perRow), gap = Math.min((JW - cv.width) / Math.max(1, inRow - 1), cv.width + 14);
+    const x0 = (JW - (cv.width + gap * (inRow - 1))) / 2;   // pieces laid out in a tray under the board, centred
+    cv._home = [x0 + (k % perRow) * gap, trayY + Math.floor(k / perRow) * (F.ch + 6)];
     cv.style.left = cv._home[0] + 'px'; cv.style.top = cv._home[1] + 'px';
     cv._goal = [ox + cv._c * cv._pw, cv._r * cv._ph];
     jig.appendChild(cv);
@@ -300,13 +315,7 @@ function escapeRoom() {
 async function gameSetup(r) {
   if (!GAME) return;
   if (!$('gHud')) { gameCSS(); gameDOM(); }
-  // rooms open one at a time: escape the previous one first
-  const oi = ORDER.indexOf(r.name);
-  if (!r.custom && oi > 0 && !(gstate.escaped || {})[ORDER[oi - 1]]) {
-    $('gHud').style.display = 'none';
-    gCard(`<h3>🔒 Locked</h3><p>This door is still locked. Escape <b>${esc(ORDER[oi - 1])}</b> first, then come back.</p><p style="color:#9cc9ba;font-size:13px">You can still explore every room freely from <b>Explore rooms</b> (no game).</p><a href="grid.html"><button class="main">Back to the grid</button></a>`);
-    GAME = false; return;
-  }
+  const oi = ORDER.indexOf(r.name);   // every room is open; the order only sets the difficulty
   buildNav(); gpath = null;
   quest = makeQuest(r);
   await loadPuzzleImg();
@@ -316,8 +325,12 @@ async function gameSetup(r) {
   labels.forEach(L => { if (L._game && L._el) { if (L._game === quest.door || gstate.found[L._game.id]) L._el.classList.add('game'); if (L._game === quest.door) L._el.classList.add('door'); if (gstate.found[L._game.id]) L._el.classList.add('done'); } });
   gRender();
   const N = nextClue();
-  const rules = LV !== LEVELS[0] ? `<b>${LV.name}:</b> ${LV.inOrder ? 'riddles must be solved in order, ' : ''}any object can be searched (only the right one hides a piece)${LV.penalty ? `, wrong searches cost ${LV.penalty} s` : ''}, ${LV.guides} guide${LV.guides > 1 ? 's' : ''}${LV.glow ? ', the right object glows when you get close' : ''}.`
-    : `<b>Easy:</b> the object you need lights up when you get close, and Guide me is unlimited.`;
+  const WHY = {
+    Easy: 'The first room has 4 pieces to find, so a small 2 \u00d7 2 puzzle.',
+    Medium: 'Harder than Easy: 6 pieces to find (a 3 \u00d7 2 puzzle), so more riddles to solve and more of the room to search.',
+    Hard: 'Harder than Medium: 8 pieces (a 4 \u00d7 2 puzzle) spread around the largest room, and a bigger jigsaw to put together.',
+    Expert: 'The hardest: 9 pieces (a 3 \u00d7 3 puzzle) hidden among 15 objects, and the biggest jigsaw.' };
+  const rules = `<b>Level ${oi + 1 || 1} \u00b7 ${LV.name}.</b> ${r.custom ? '' : WHY[LV.name] || ''} The rules are the same on every level: the object you need glows when you get close, and Guide me is unlimited.`;
   if (N) gCard(`<h3>${esc(quest.room)} · Level ${oi + 1 || 1}</h3><p>${quest.clues.length} jigsaw pieces are hidden on real objects in this room. Solve each riddle, walk up to the object and press <b>G</b> (or tap the green button). Put all the pieces together at the ${esc(quest.door.name)} to get out.</p><p style="font-size:13px;color:#cfe9df">${rules}</p><div class="riddle">${esc(N.riddle)}</div><button class="main" id="gOk">Start</button>`);
   else gCard(`<h3>${esc(quest.room)}</h3><p>You have every piece. Head to the ${esc(quest.door.name)}.</p><button class="main" id="gOk">OK</button>`);
   $('gOk').onclick = gClose;
@@ -338,15 +351,18 @@ function gameTick() {
   };
   const cands = [];
   for (const c of quest.clues) if (!gstate.found[c.id]) cands.push(c);
-  if (LV !== LEVELS[0]) cands.push(...quest.decoys);   // harder levels: any tagged object can be searched
+  if (LV.decoys) cands.push(...quest.decoys);
   const distOf = o => o.obj ? boxDist(o.obj, px, pz) : Math.hypot(o.x - px, o.z - pz);
   // 1) the object you clicked wins if you're close enough to reach it
   const info = $('infoCard'), picked = info && !info.classList.contains('hidden') ? ($('infoTitle').textContent || '') : '';
-  if (picked) { const o = cands.find(c => c.name === picked); if (o && distOf(o) < 2.0) gNear = o; }
+  // 0) with every piece found, the exit door wins whenever you're close to it (or clicked it)
+  const allFound = quest.door && !gstate.escaped[quest.room] && quest.clues.every(c => gstate.found[c.id]);
+  if (allFound) { const dd = distOf(quest.door); if (dd < 1.8 || (picked === quest.door.name && dd < 2.5)) gNear = quest.door; }
+  if (!gNear && picked) { const o = cands.find(c => c.name === picked); if (o && distOf(o) < 2.0) gNear = o; }
   // 2) otherwise the best object in reach, preferring what's in front of you
   if (!gNear) {
     let bs = 1e9;
-    for (const o of cands) { const d = distOf(o); if (d >= 1.6) continue; const sc = score(o, d); if (sc < bs) { bs = sc; gNear = o; } }
+    for (const o of cands) { const d = distOf(o); if (d >= 1.8) continue; const sc = score(o, d); if (sc < bs) { bs = sc; gNear = o; } }
   }
   if (!gNear && quest.door && !gstate.escaped[quest.room] && quest.clues.every(c => gstate.found[c.id])) {
     const d = quest.door.obj ? boxDist(quest.door.obj, px, pz) : Math.hypot(quest.door.x - px, quest.door.z - pz);

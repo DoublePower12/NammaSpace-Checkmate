@@ -1,5 +1,5 @@
 import json, numpy as np, sys, heapq
-sys.path.insert(0,'tools'); from roomkit import rle
+sys.path.insert(0,'../lib'); from roomkit import rle
 from scipy import ndimage
 S='/tmp/claude-0/-home-claude/8f21bfa2-c22f-5b36-b50b-8321c89eaf70/scratchpad/'
 def unrle(s,w,h):

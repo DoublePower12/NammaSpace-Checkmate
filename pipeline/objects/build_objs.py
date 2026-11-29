@@ -1,5 +1,5 @@
 import sys, json, numpy as np
-sys.path.insert(0,'../tools'); sys.path.insert(0,'.')
+sys.path.insert(0,'../lib'); sys.path.insert(0,'.')
 from splatio import *; from grow import region_grow
 from defs import *
 from PIL import Image, ImageDraw, ImageFont

@@ -21,7 +21,7 @@ g=g.replace('<title>Escape Grid · Namma Space</title>','<title>Namma Space · E
 g=g.replace('<span class="kicker"><i class="ti ti-device-gamepad-2"></i> ROUND 2 · POIs + SEARCH + PATHFINDING</span>',
             '<span class="kicker"><i class="ti ti-device-gamepad-2"></i> TECHFEST IIT BOMBAY · NAMMA SPACE · ROUND 2</span>')
 g=g.replace('<p class="sub">Every room someone scans becomes a level on the grid. Find the clues hidden at real spots in each 3D room, crack the door code, then route your way out of the building.</p>',
-            '<p class="sub">Every room we scanned is a level. Start top-left and play along the first row: solve the riddles, find the 6 jigsaw pieces hidden on real objects in each 3D room, and put the puzzle together to open the door.</p>')
+            '<p class="sub">Every room we scanned is a level. Start top-left and play along the first row: solve the riddles, find the jigsaw pieces hidden on real objects in each 3D room (4 in the first room, up to 9 in the last), and put the puzzle together to open the door.</p>')
 g=g.replace("""const REAL = {
   '1,1': { id: 1, name: 'Our room', dims: '6.9 × 4.8 m', img: 'thumb_room1.jpg', key: 'Our room' },
   '2,2': { id: 2, name: 'Hostel room', dims: '5.8 × 6.8 m', img: 'thumb_room2.jpg', key: 'Hostel room' }
@@ -49,7 +49,7 @@ g=g.replace("""    } else if (k === START || k === EXIT) {""","""    } else if (
     } else if (k === START || k === EXIT) {""")
 g=g.replace(".tile.real.escaped { border-color: var(--yellow); }",
  ".tile.real.escaped { border-color: var(--yellow); }\n  .tile.soon { cursor: default; border-color: rgba(156,201,186,.5); border-style: dashed; box-shadow: none; }\n  .tile.soon:hover { transform: none; box-shadow: none; }\n  .tile.soon img { filter: grayscale(.6) brightness(.7); }\n  header h1 { font-size: clamp(40px, 7vw, 68px); } main { padding-top: 18px; }")
-g=g.replace('Find its clues, collect the door code and open the door.','Solve the riddles, collect all 6 puzzle pieces and put them together at the door.')
+g=g.replace('Find its clues, collect the door code and open the door.','Solve the riddles, collect all the puzzle pieces and put them together at the door.')
 g=g.replace('<div class="sw" style="border:2px dashed rgba(156,201,186,.6)"></i>','')
 g=g.replace('<span><i class="sw" style="border:2px dashed rgba(156,201,186,.6)"></i>Placeholder slot, not scanned yet</span>',
             '<span><i class="sw" style="border:2px dashed rgba(156,201,186,.6)"></i>Placeholder or not processed yet</span>')
@@ -120,7 +120,7 @@ old_ctas=h[h.index('    <span class="kicker">'):h.index('  </div>\n</header>')]
 h=h.replace(old_ctas,'''    <span class="kicker sign"><i class="ti ti-lock"></i> TECHFEST IIT BOMBAY · TEAM CHECKMATE</span>
     <h1 class="display">Namma<span>Space</span></h1>
     <p class="tag">Four real rooms, filmed on a phone and rebuilt in 3D. <b class="creepy">Can you get out?</b></p>
-    <a class="enter" href="grid.html"><span class="exitbox">EXIT</span><b>Enter the grid</b><small>Solve the riddles · find 6 puzzle pieces · unlock every door</small></a>
+    <a class="enter" href="grid.html"><span class="exitbox">EXIT</span><b>Enter the grid</b><small>Solve the riddles · find the puzzle pieces · open every door</small></a>
     <div class="ctas">
       <a class="cta" href="room.html?room=1"><i class="ti ti-search"></i><b>Explore &amp; search</b><small>Free roam, no game</small></a>
       <a class="cta" href="capture.html"><i class="ti ti-video"></i><b>Film a room</b><small>Live coaching while you film</small></a>

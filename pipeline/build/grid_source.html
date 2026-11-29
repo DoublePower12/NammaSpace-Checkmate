@@ -196,7 +196,7 @@
   <header>
     <span class="sign">TECHFEST IIT BOMBAY · NAMMA SPACE · ROUND 2</span>
     <h1 class="creep">Escape <span>Grid</span></h1>
-    <p class="sub">Every tile is someone's real room, scanned with a phone and rebuilt in 3D. Each room hides 6 jigsaw pieces on real objects. Solve the riddles, put the puzzle together to unlock the door, and follow the glowing corridor to the next room.</p>
+    <p class="sub">Every tile is someone's real room, scanned with a phone and rebuilt in 3D. Each room hides jigsaw pieces on real objects. Solve the riddles and put the puzzle together to open the door. Play the rooms in any order: each level has more pieces to find, from 4 in Room 1 to 9 in Room 4.</p>
     <div class="ctas">
       <a class="btn main" id="bPlay" href="#"><i class="ti ti-player-play"></i>Play next room</a>
       <button class="btn" id="bHost"><i class="ti ti-users-group"></i>Host a game</button>
@@ -215,7 +215,7 @@
       <div class="board" id="board"><svg class="halls" id="halls"><defs><filter id="blur" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="5"/></filter></defs><g id="hallG"></g></svg></div>
       <div class="legend">
         <span><i class="sw" style="background:var(--exit);box-shadow:0 0 8px var(--exit)"></i>Glowing corridor: the way on</span>
-        <span><i class="sw" style="background:#3a0f0f;border:1px solid var(--blood)"></i>Locked room</span>
+        <span><i class="sw" style="background:#3a0f0f;border:1px solid var(--blood)"></i>Not escaped yet</span>
         <span><i class="sw" style="border:2px solid var(--amber)"></i>Escaped</span>
         <span><i class="sw" style="border:2px dashed rgba(156,201,186,.6)"></i>Open slot for a friend's room</span>
       </div>
@@ -299,10 +299,10 @@
    The grid is a snake: START → room → room → … → EXIT, one corridor each.
    ===================================================================== */
 const BASE_ROOMS = [
-  { key: 'Our room', label: 'Our room', href: 'room.html?room=1', img: 'thumb_room1.jpg', dims: '6.9 × 4.8 m', objects: 'objects1.json' },
-  { key: 'Hostel room', label: 'Hostel room', href: 'room.html?room=2', img: 'thumb_room2.jpg', dims: '5.8 × 6.8 m', objects: 'objects2.json' },
   { key: 'Guitar room', label: 'Guitar room', href: 'room.html?room=3', img: 'thumb_room3.jpg', dims: '5.4 × 4.4 m', objects: 'objects3.json' },
-  { key: 'Peacock room', label: 'Peacock room', href: 'room.html?room=4', img: 'thumb_room4.jpg', dims: '3.7 × 3.8 m', objects: 'objects4.json' }
+  { key: 'Peacock room', label: 'Peacock room', href: 'room.html?room=4', img: 'thumb_room4.jpg', dims: '3.7 × 3.8 m', objects: 'objects4.json' },
+  { key: 'Hostel room', label: 'Hostel room', href: 'room.html?room=2', img: 'thumb_room2.jpg', dims: '5.8 × 6.8 m', objects: 'objects2.json' },
+  { key: 'Our room', label: 'Our room', href: 'room.html?room=1', img: 'thumb_room1.jpg', dims: '6.9 × 4.8 m', objects: 'objects1.json' }
 ];
 const COLS = 4;
 const store = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} } };
@@ -346,15 +346,11 @@ function build() {
       if (isNext) nextFound = true;
       el.classList.add('room'); if (ok) el.classList.add('escaped'); if (isNext) el.classList.add('next');
       el.innerHTML = `<span class="num">ROOM ${c.no}</span>${R.img ? `<img src="${R.img}" alt="${esc(R.label)}">` : `<div style="position:absolute;inset:0;display:grid;place-items:center;font-size:40px;color:#3a3f3b"><i class="ti ti-door"></i></div>`}
-        <span class="lock">${ok ? '' : isNext ? 'ENTER' : 'LOCKED'}</span>${ok ? '<span class="stamp">ESCAPED</span>' : ''}
+        <span class="lock">${ok ? '' : isNext ? 'START HERE' : 'ENTER'}</span>${ok ? '<span class="stamp">ESCAPED</span>' : ''}
         <div class="avatars"></div><div class="doneDots"></div>
-        <div class="cap"><b>${esc(R.label)}</b><small>${esc(R.dims || '')}</small></div>`;
+        <div class="cap"><b>${esc(R.label)}</b><small>${!R.custom && c.no <= 4 ? 'Level ' + c.no + ' · ' + ['Easy', 'Medium', 'Hard', 'Expert'][c.no - 1] + ' · ' + [4, 6, 8, 9][c.no - 1] + ' pieces · ' : ''}${esc(R.dims || '')}</small></div>`;
       if (ok) el.querySelector('.lock').remove();
       el.onclick = () => {
-        if (!ok && !isNext && !R.custom) {   // rooms open one at a time, in order
-          el.classList.remove('shake'); void el.offsetWidth; el.classList.add('shake');
-          lockMsg(`Locked. Escape ${esc(nextRoom() ? nextRoom().label : 'the previous room')} first.`); return;
-        }
         openRoom(R);
       };
     } else if (c.kind === 'soon') {
@@ -411,7 +407,7 @@ async function showWayOut() {
   for (const i of path) { tiles[i].classList.add('onroute'); routeIdx = path.slice(0, path.indexOf(i) + 1); drawHalls(); await new Promise(r => setTimeout(r, 120)); }
   const done = escapedSet(), locked = path.filter(i => order[i].kind === 'room' && !done.has(order[i].r.key));
   $('sAlgo').innerHTML = `A* checked <b>${seen.length}</b> tiles; the way out is <b>${path.length - 1}</b> corridors long.` +
-    (locked.length ? ` Still locked on the way: ${locked.map(i => order[i].r.label).join(', ')}.` : ' Every room on the way is open!');
+    (locked.length ? ` Not escaped yet: ${locked.map(i => order[i].r.label).join(', ')}.` : ' You escaped every room on the way!');
   if (!locked.length) {
     const s = loadG(); if (!s.finished) { s.finished = Date.now(); store.set('ns-game', JSON.stringify(s)); }
     const secs = Math.round((s.finished - (s.t0 || s.finished)) / 1000);
@@ -430,8 +426,8 @@ function render() {
   $('sEsc').textContent = rooms.filter(r => done.has(r.key)).length + '/' + rooms.length;
   const nx = nextRoom();
   if (nx) {
-    $('sNext').innerHTML = done.size ? `The door creaks open. Next: <b>${esc(nx.label)}</b>. Find its 6 pieces and solve the puzzle on the door.`
-      : `You wake up in <b>${esc(nx.label)}</b>. Six puzzle pieces are hidden on things in this room. Solve the riddles to find them.`;
+    $('sNext').innerHTML = done.size ? `The door creaks open. Next: <b>${esc(nx.label)}</b>. Find its pieces and solve the puzzle on the door.`
+      : `You wake up in <b>${esc(nx.label)}</b>. Puzzle pieces are hidden on things in this room. Solve the riddles to find them.`;
     $('bPlay').onclick = e => { e.preventDefault(); openRoom(nx); }; $('bPlay').style.display = '';
   } else {
     $('sNext').innerHTML = 'Every door is open. Press <b>Show the way out</b> and walk free.';
