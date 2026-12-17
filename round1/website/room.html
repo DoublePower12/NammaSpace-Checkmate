@@ -1,0 +1,1372 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Namma Space Explorer</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.19.0/dist/tabler-icons.min.css">
+<style>
+  /* ===== Colours (from the SOP) — change these to restyle everything ===== */
+  :root {
+    --teal-950: #061d21;
+    --teal-900: #08262b;
+    --teal-800: #0f3d44;
+    --teal-700: #145058;
+    --green: #2bb673;
+    --green-light: #7df0b5;
+    --mint: #ddf3ea;
+    --blue: #3ba7ff;
+    --text: #eaf7f1;
+    --muted: #9cc9ba;
+    --panel: rgba(15, 61, 68, 0.84);
+    --line: rgba(43, 182, 115, 0.38);
+    --radius: 14px;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; height: 100%; overflow: hidden;
+    background: var(--teal-950); color: var(--text);
+    font-family: Inter, system-ui, sans-serif;
+    touch-action: none; user-select: none; -webkit-user-select: none;
+  }
+  canvas { display: block; }
+  .display { font-family: Anton, Impact, sans-serif; letter-spacing: 0.06em; text-transform: uppercase; }
+  .panel {
+    background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius);
+    backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+  }
+  button { font: inherit; color: inherit; }
+  .hidden { display: none !important; }
+
+  /* ===== Top HUD ===== */
+  #top {
+    position: fixed; top: 12px; left: 12px; right: 12px; z-index: 20;
+    display: flex; align-items: center; justify-content: space-between; gap: 10px; pointer-events: none;
+  }
+  #top > * { pointer-events: auto; }
+  .brand { display: flex; align-items: center; gap: 10px; padding: 8px 14px 8px 8px; }
+  .brand-mark {
+    width: 34px; height: 34px; border-radius: 9px; background: var(--green);
+    display: grid; place-items: center; color: var(--teal-900); font-size: 20px;
+  }
+  .brand-title { font-size: 17px; line-height: 1; color: var(--mint); }
+  .brand-room { font-size: 12px; color: var(--muted); margin-top: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 42vw; }
+  .tools { display: flex; gap: 6px; padding: 6px; }
+  .tool {
+    height: 40px; min-width: 40px; padding: 0 12px; border-radius: 10px; border: 1px solid transparent;
+    background: rgba(255, 255, 255, 0.04); display: flex; align-items: center; gap: 7px; cursor: pointer;
+    font-size: 13px; font-weight: 500; transition: background .15s, border-color .15s, color .15s;
+  }
+  .tool i { font-size: 20px; }
+  a.tool { color: inherit; }
+  .tool:hover { background: rgba(43, 182, 115, 0.16); border-color: var(--line); }
+  .tool.on { background: var(--green); color: var(--teal-900); }
+  @media (max-width: 760px) { .tool span { display: none; } .tool { padding: 0; justify-content: center; } }
+  @media (max-width: 520px) {
+    .brand { padding: 6px; } .brand > div:last-child { display: none; }
+    .tools { gap: 4px; padding: 5px; overflow-x: auto; max-width: calc(100vw - 76px); scrollbar-width: none; } .tools .tool { min-width: 38px; height: 38px; flex: none; }
+    #btnFlip { display: none; }
+  }
+
+  /* ===== Joystick ===== */
+  #joy {
+    position: fixed; left: 26px; bottom: 26px; z-index: 15;
+    width: 140px; height: 140px; border-radius: 50%;
+    background: radial-gradient(circle at 50% 45%, var(--teal-700) 0%, var(--teal-800) 55%, var(--teal-900) 100%);
+    border: 3px solid var(--line);
+    box-shadow: 0 10px 26px rgba(0,0,0,.5), inset 0 -8px 16px rgba(0,0,0,.45), inset 0 4px 10px rgba(255,255,255,.06);
+    touch-action: none;
+  }
+  #joy::before {
+    content: ""; position: absolute; inset: 16px; border-radius: 50%;
+    border: 2px dashed rgba(125, 240, 181, 0.22);
+  }
+  #joy .arrow { position: absolute; color: rgba(125, 240, 181, 0.55); font-size: 18px; pointer-events: none; transition: color .15s; }
+  #joy .up { top: 4px; left: 50%; transform: translateX(-50%); }
+  #joy .down { bottom: 4px; left: 50%; transform: translateX(-50%); }
+  #joy .left { left: 4px; top: 50%; transform: translateY(-50%); }
+  #joy .right { right: 4px; top: 50%; transform: translateY(-50%); }
+  #joy.active { border-color: var(--blue); box-shadow: 0 0 0 6px rgba(59,167,255,.18), 0 10px 26px rgba(0,0,0,.5), inset 0 -8px 16px rgba(0,0,0,.45); }
+  #joy.active .arrow { color: var(--blue); }
+  #knob {
+    position: absolute; left: 50%; top: 50%; width: 64px; height: 64px; margin: -32px 0 0 -32px; border-radius: 50%;
+    background: radial-gradient(circle at 35% 30%, var(--green-light) 0%, var(--green) 48%, #17855a 100%);
+    box-shadow: 0 8px 14px rgba(0,0,0,.55), inset 0 -5px 9px rgba(0,0,0,.28), inset 0 4px 7px rgba(255,255,255,.4);
+    pointer-events: none; transition: transform .06s linear;
+  }
+  #knob::after {
+    content: ""; position: absolute; inset: 14px; border-radius: 50%;
+    border: 2px solid rgba(8, 38, 43, 0.25); background: radial-gradient(circle, rgba(255,255,255,.18), transparent 70%);
+  }
+
+  /* ===== Bottom-centre controls ===== */
+  #controls { position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%); z-index: 15; display: flex; gap: 6px; padding: 6px; }
+  #controls .tool { height: 44px; }
+  .mobile-only { display: none !important; }
+  @media (pointer: coarse) { .mobile-only { display: flex !important; } }
+  @media (max-width: 760px) { #controls { left: auto; right: 14px; transform: none; bottom: 196px; flex-direction: column; } }
+
+  /* ===== Minimap ===== */
+  #map { position: fixed; right: 18px; bottom: 18px; z-index: 15; width: 176px; padding: 8px; }
+  #map canvas { width: 160px; height: 160px; border-radius: 10px; display: block; background: var(--teal-900); }
+  #map .label { display: flex; justify-content: space-between; align-items: center; font-size: 11px; color: var(--muted); margin: 0 2px 6px; }
+  #map .label b { color: var(--mint); font-weight: 600; letter-spacing: .04em; }
+  @media (max-width: 760px) { #map { width: 132px; } #map canvas { width: 116px; height: 116px; } }
+
+  /* ===== Drawer (rooms) ===== */
+  #drawer {
+    position: fixed; top: 74px; right: 12px; z-index: 30; width: min(340px, calc(100vw - 24px));
+    max-height: calc(100vh - 100px); overflow: auto; padding: 16px;
+  }
+  .drawer-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+  .drawer-head h2 { margin: 0; font-size: 20px; color: var(--mint); }
+  .x { width: 34px; height: 34px; border-radius: 9px; border: 0; background: rgba(255,255,255,.06); cursor: pointer; display: grid; place-items: center; }
+  .x:hover { background: rgba(255,255,255,.12); }
+  .room {
+    width: 100%; display: flex; align-items: center; gap: 12px; padding: 10px; margin-bottom: 8px; text-align: left;
+    border-radius: 12px; border: 1px solid var(--line); background: rgba(255,255,255,.03); cursor: pointer;
+  }
+  .room:hover { border-color: var(--green); }
+  .room.current { background: rgba(43,182,115,.16); border-color: var(--green); }
+  .room .thumb { width: 54px; height: 54px; border-radius: 10px; flex: none; background: var(--teal-700) center/cover; display: grid; place-items: center; color: var(--green-light); font-size: 22px; }
+  .room .meta { min-width: 0; }
+  .room .name { font-weight: 600; font-size: 14px; }
+  .room .sub { font-size: 12px; color: var(--muted); }
+  .add {
+    display: flex; align-items: center; justify-content: center; gap: 8px; padding: 12px; border-radius: 12px;
+    border: 1.5px dashed var(--line); color: var(--green-light); cursor: pointer; font-size: 13px; font-weight: 500;
+  }
+  .add:hover { border-color: var(--green); background: rgba(43,182,115,.08); }
+
+  /* ===== Overlays (loader, intro, video) ===== */
+  .overlay {
+    position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; padding: 16px;
+    background:
+      radial-gradient(circle at 50% 40%, rgba(15,61,68,.55), rgba(6,29,33,.92) 75%),
+      repeating-conic-gradient(var(--teal-800) 0 25%, var(--teal-900) 0 50%) 0 0 / 56px 56px;
+  }
+  .loader { text-align: center; width: min(420px, 100%); }
+  .loader .logo { font-size: clamp(38px, 9vw, 64px); color: var(--green); line-height: 1; }
+  .loader .logo span { color: var(--mint); }
+  .loader .what { margin: 10px 0 22px; color: var(--muted); font-size: 14px; }
+  .bar { height: 12px; border-radius: 99px; background: rgba(255,255,255,.08); border: 1px solid var(--line); overflow: hidden; }
+  .bar > div { height: 100%; width: 0%; background: linear-gradient(90deg, var(--green), var(--blue)); transition: width .2s; }
+  .pct { margin-top: 10px; font-size: 13px; color: var(--mint); font-variant-numeric: tabular-nums; }
+  .tip { margin-top: 22px; font-size: 13px; color: var(--muted); min-height: 1.4em; }
+
+  .card { width: min(560px, 100%); padding: 24px; }
+  .card h2 { margin: 0 0 4px; font-size: 28px; color: var(--mint); }
+  .card p { margin: 0 0 18px; color: var(--muted); font-size: 14px; }
+  .how { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 20px; }
+  @media (max-width: 520px) { .how { grid-template-columns: 1fr; } }
+  .how > div { border: 1px solid var(--line); border-radius: 12px; padding: 14px 10px; text-align: center; background: rgba(255,255,255,.03); }
+  .how .ic { font-size: 30px; color: var(--green-light); }
+  .how b { display: block; margin: 6px 0 2px; font-size: 13px; }
+  .how small { color: var(--muted); font-size: 12px; }
+  .keys { display: inline-grid; grid-template-columns: repeat(3, 26px); gap: 3px; margin-bottom: 2px; }
+  .key { height: 26px; border-radius: 6px; background: var(--teal-700); border: 1px solid var(--line); box-shadow: 0 2px 0 var(--teal-950); display: grid; place-items: center; font-size: 11px; font-weight: 600; }
+  .key.blank { visibility: hidden; }
+  .row { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .check { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--muted); cursor: pointer; }
+  .primary {
+    padding: 12px 22px; border-radius: 12px; border: 0; background: var(--green); color: var(--teal-900);
+    font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 8px; box-shadow: 0 4px 0 #17855a;
+  }
+  .primary:hover { background: var(--green-light); }
+  .primary:active { transform: translateY(2px); box-shadow: 0 2px 0 #17855a; }
+
+  .video-card { width: min(860px, 100%); padding: 14px; }
+  .video-card .drawer-head { margin-bottom: 10px; }
+  .video-frame { width: 100%; aspect-ratio: 16 / 9; border-radius: 10px; overflow: hidden; background: #000; display: grid; place-items: center; }
+  .video-frame video, .video-frame iframe { width: 100%; height: 100%; border: 0; }
+  .video-empty { color: var(--muted); font-size: 14px; text-align: center; padding: 20px; }
+
+  /* ===== Side illustrations on the loading / intro screens ===== */
+  .deco { position: absolute; top: 50%; width: min(24vw, 300px); transform: translateY(-50%); pointer-events: none; opacity: .95; }
+  .deco-left { left: 3.5vw; }
+  .deco-right { right: 3.5vw; }
+  .deco svg { width: 100%; height: auto; display: block; overflow: visible; }
+  .deco-label { font-family: Anton, Impact, sans-serif; letter-spacing: .08em; fill: #9cc9ba; font-size: 15px; }
+  @media (max-width: 960px) { .deco { display: none; } }
+  @media (prefers-reduced-motion: no-preference) {
+    .deco-left { animation: float 6s ease-in-out infinite; }
+    .deco-right { animation: float 6s ease-in-out infinite 1.5s; }
+    .scanline { animation: scan 2.4s ease-in-out infinite alternate; }
+    .tw { animation: twinkle 2.2s ease-in-out infinite; }
+    .tw:nth-child(3n) { animation-delay: .7s; } .tw:nth-child(3n+1) { animation-delay: 1.4s; }
+    .walk { animation: dash 3s linear infinite; }
+    .rec { animation: twinkle 1.2s ease-in-out infinite; }
+  }
+  @keyframes float { 0%, 100% { transform: translateY(-50%); } 50% { transform: translateY(calc(-50% - 10px)); } }
+  @keyframes scan { from { transform: translateX(0); } to { transform: translateX(84px); } }
+  @keyframes twinkle { 0%, 100% { opacity: 1; } 50% { opacity: .35; } }
+  @keyframes dash { to { stroke-dashoffset: -24; } }
+
+  #toast {
+    position: fixed; left: 50%; top: 78px; transform: translateX(-50%); z-index: 60; padding: 10px 16px; font-size: 13px;
+    border-color: var(--blue); max-width: calc(100vw - 32px); text-align: center;
+  }
+
+  /* ===== Labels, search, compare, tour ===== */
+  #tags { position: fixed; inset: 0; z-index: 12; pointer-events: none; overflow: hidden; }
+  .tag {
+    position: absolute; left: 0; top: 0; transform-origin: 50% 100%; pointer-events: auto; cursor: pointer;
+    display: flex; flex-direction: column; align-items: center; gap: 0; white-space: nowrap;
+  }
+  .tag .pill {
+    display: flex; align-items: center; gap: 6px; padding: 6px 11px; border-radius: 99px; font-size: 13px; font-weight: 600;
+    background: rgba(8, 38, 43, .88); border: 1.5px solid var(--green); color: var(--mint); box-shadow: 0 6px 16px rgba(0,0,0,.4);
+  }
+  .tag .pill i { color: var(--green-light); font-size: 15px; }
+  .tag .pill small { font-weight: 500; color: var(--muted); font-size: 11.5px; }
+  .tag .stem { width: 2px; height: 22px; background: linear-gradient(var(--green), transparent); }
+  .tag .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--green-light); box-shadow: 0 0 0 4px rgba(125,240,181,.25); margin-top: -2px; }
+  .tag.hit .pill { border-color: var(--blue); background: rgba(20, 80, 88, .95); }
+  #findBox {
+    position: fixed; top: 74px; left: 12px; z-index: 30; width: min(340px, calc(100vw - 24px)); padding: 14px;
+    max-height: calc(100vh - 100px); overflow: auto;
+  }
+  .search { display: flex; align-items: center; gap: 8px; padding: 0 12px; height: 42px; border-radius: 11px; border: 1px solid var(--line); background: rgba(0,0,0,.18); }
+  .search input { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; color: var(--text); font: inherit; font-size: 14px; user-select: text; -webkit-user-select: text; }
+  .search i { color: var(--muted); }
+  #findList { margin-top: 10px; display: grid; gap: 6px; }
+  .find-item { display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; padding: 9px 10px; border-radius: 10px; border: 1px solid var(--line); background: rgba(255,255,255,.03); cursor: pointer; }
+  .find-item:hover { border-color: var(--green); background: rgba(43,182,115,.1); }
+  .find-item i { color: var(--green-light); font-size: 18px; }
+  .find-item b { font-size: 13.5px; display: block; }
+  .find-item small { color: var(--muted); font-size: 12px; }
+  .find-empty { color: var(--muted); font-size: 13px; padding: 6px 2px; }
+  .edit-row { display: flex; gap: 6px; margin-top: 12px; flex-wrap: wrap; }
+  .ghost { padding: 9px 12px; border-radius: 10px; border: 1px solid var(--line); background: rgba(255,255,255,.04); cursor: pointer; font-size: 12.5px; font-weight: 500; display: inline-flex; align-items: center; gap: 6px; }
+  .ghost:hover { border-color: var(--green); }
+  #crosshair { position: fixed; left: 50%; top: 50%; z-index: 13; width: 34px; height: 34px; margin: -17px 0 0 -17px; pointer-events: none; border: 2px solid var(--blue); border-radius: 50%; box-shadow: 0 0 0 4px rgba(59,167,255,.2); }
+  #crosshair::after { content: ""; position: absolute; left: 50%; top: 50%; width: 6px; height: 6px; margin: -3px 0 0 -3px; border-radius: 50%; background: var(--blue); }
+  #labelForm { position: fixed; left: 50%; top: 50%; transform: translate(-50%, 30px); z-index: 35; width: min(320px, calc(100vw - 32px)); padding: 14px; display: grid; gap: 8px; }
+  #labelForm input { height: 40px; border-radius: 10px; border: 1px solid var(--line); background: rgba(0,0,0,.2); color: var(--text); padding: 0 12px; font: inherit; font-size: 14px; user-select: text; -webkit-user-select: text; }
+  #infoCard { position: fixed; left: 50%; bottom: 96px; transform: translateX(-50%); z-index: 25; width: min(360px, calc(100vw - 32px)); padding: 14px 16px; }
+  #infoCard h3 { margin: 0 0 4px; font-size: 18px; color: var(--mint); }
+  #infoCard p { margin: 0; font-size: 13px; color: var(--muted); line-height: 1.45; }
+  #infoCard .x { position: absolute; top: 10px; right: 10px; }
+
+  #cmp { position: fixed; inset: 0; z-index: 14; pointer-events: none; }
+  #cmpImg { position: absolute; object-fit: fill; }
+  #cmpEdge { position: absolute; width: 3px; margin-left: -1.5px; background: var(--green-light); box-shadow: 0 0 12px var(--green-light); }
+  .cmp-tagline { position: absolute; top: 12px; padding: 5px 10px; border-radius: 8px; font-size: 12px; font-weight: 600; background: rgba(8,38,43,.85); border: 1px solid var(--line); }
+  #cmpBar {
+    position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%); z-index: 26; pointer-events: auto;
+    width: min(560px, calc(100vw - 24px)); padding: 10px 12px; display: flex; align-items: center; gap: 8px;
+  }
+  #cmpBar input[type=range] { flex: 1; accent-color: var(--green); min-width: 60px; }
+  #cmpBar .count { font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; min-width: 44px; text-align: center; }
+  body.comparing #joy, body.comparing #controls, body.comparing #tags { display: none; }
+  body.touring #joy { opacity: .4; }
+  .maplegend { display: flex; gap: 8px; align-items: center; font-size: 10px; color: var(--muted); margin: 6px 2px 0; flex-wrap: wrap; }
+  .maplegend span { display: inline-flex; align-items: center; gap: 4px; }
+  .maplegend i.sw { width: 9px; height: 9px; border-radius: 2px; display: inline-block; }
+  .chips { display: flex; gap: 4px; }
+  .chip { font-size: 10px; padding: 2px 7px; border-radius: 99px; border: 1px solid var(--line); background: transparent; cursor: pointer; color: var(--muted); }
+  .chip.on { background: var(--green); color: var(--teal-900); border-color: var(--green); }
+  .grade { display: flex; align-items: center; gap: 14px; padding: 12px; border-radius: 12px; background: rgba(43,182,115,.12); border: 1px solid var(--line); margin-bottom: 12px; }
+  .grade .g { font-family: Anton, Impact, sans-serif; font-size: 44px; line-height: 1; color: var(--green-light); width: 56px; text-align: center; }
+  .grade b { font-size: 18px; display: block; }
+  .grade small, .rc-item small { color: var(--muted); font-size: 12px; display: block; margin-top: 2px; line-height: 1.4; }
+  .rc-item { display: flex; gap: 10px; padding: 10px 4px; border-top: 1px solid rgba(255,255,255,.06); font-size: 13.5px; }
+  .rc-item i { font-size: 20px; flex: none; }
+  .rc-item.ok i { color: var(--green-light); }
+  .rc-item.warn i { color: #f2c94c; }
+  body.doll #joy, body.doll #tags, body.doll #map { display: none; }
+  @media (max-width: 760px) { #findBox { top: 66px; } }
+  /* ===== Lighting: flashlight / dim / lights on ===== */
+  #torch { position: fixed; inset: 0; z-index: 11; pointer-events: none; --tx: 50%; --ty: 50%; --r: 17vmin; --dk: .9; }
+  #torch .dark { position: absolute; inset: 0;
+    background: radial-gradient(circle at var(--tx) var(--ty),
+      rgba(0,0,0,0) 0, rgba(0,0,0,0) calc(var(--r) * .7),
+      rgba(0,0,0,calc(var(--dk) * .35)) var(--r),
+      rgba(0,0,0,calc(var(--dk) * .82)) calc(var(--r) + 5vmin),
+      rgba(0,0,0,var(--dk)) calc(var(--r) + 16vmin)); }
+  #torch .glow { position: absolute; inset: 0; mix-blend-mode: screen;
+    background: radial-gradient(circle at var(--tx) var(--ty),
+      rgba(255,248,226,.85) 0, rgba(255,244,214,.62) calc(var(--r) * .3),
+      rgba(255,238,198,.38) calc(var(--r) * .7), rgba(255,232,185,.14) var(--r), rgba(255,232,185,0) calc(var(--r) + 3vmin)); }
+  body.comparing #torch, body.doll #torch { display: none; }
+  #lightPanel { position: fixed; right: 18px; top: 50%; transform: translateY(-50%); z-index: 16; padding: 8px; display: flex; flex-direction: column; gap: 6px; }
+  #lightPanel .lt { width: 82px; padding: 8px 4px 6px; border-radius: 11px; border: 1.5px solid transparent; background: rgba(255,255,255,.04); color: var(--muted);
+    display: flex; flex-direction: column; align-items: center; gap: 4px; cursor: pointer; font-size: 10.5px; font-weight: 600; letter-spacing: .04em; }
+  #lightPanel .lt svg { width: 52px; height: 34px; overflow: visible; }
+  #lightPanel .lt:hover { border-color: var(--line); }
+  #lightPanel .lt.on { border-color: #f2c94c; color: #f2c94c; background: rgba(242,201,76,.12); box-shadow: 0 0 0 3px rgba(242,201,76,.18); }
+  #lightPanel .cap { font-size: 10px; color: var(--muted); text-align: center; letter-spacing: .1em; font-weight: 600; }
+  body.comparing #lightPanel, body.doll #lightPanel { display: none; }
+  @media (max-width: 760px) {
+    #lightPanel { top: 66px; right: auto; left: 12px; transform: none; flex-direction: row; padding: 5px; }
+    #lightPanel .cap { display: none; }
+    #lightPanel .lt { width: 58px; padding: 5px 2px 4px; font-size: 9px; }
+    #lightPanel .lt svg { width: 38px; height: 24px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ===== Loading screen ===== -->
+<div id="loader" class="overlay">
+  <!-- Left: isometric room with the camera's walking path -->
+  <div class="deco deco-left" aria-hidden="true">
+    <svg viewBox="0 0 260 320">
+      <polygon points="10,210 10,90 130,30 130,150" fill="rgba(15,61,68,.55)" stroke="#2bb673" stroke-opacity=".55" stroke-width="1.5"/>
+      <polygon points="130,150 130,30 250,90 250,210" fill="rgba(20,80,88,.45)" stroke="#2bb673" stroke-opacity=".55" stroke-width="1.5"/>
+      <polygon points="130,150 250,210 130,270 10,210" fill="#0f3d44" stroke="#2bb673" stroke-width="1.5"/>
+      <g stroke="#2bb673" stroke-opacity=".18" stroke-width="1">
+        <line x1="40" y1="195" x2="160" y2="255"/><line x1="70" y1="180" x2="190" y2="240"/><line x1="100" y1="165" x2="220" y2="225"/>
+        <line x1="160" y1="165" x2="40" y2="225"/><line x1="190" y1="180" x2="70" y2="240"/><line x1="220" y1="195" x2="100" y2="255"/>
+      </g>
+      <polygon points="40,192 40,122 70,107 70,177" fill="rgba(221,243,234,.08)" stroke="#ddf3ea" stroke-width="1.5"/>
+      <circle cx="64" cy="146" r="2.5" fill="#ddf3ea"/>
+      <polygon points="168,96 212,118 212,150 168,128" fill="rgba(59,167,255,.12)" stroke="#3ba7ff" stroke-width="1.5"/>
+      <line x1="190" y1="107" x2="190" y2="139" stroke="#3ba7ff" stroke-width="1"/>
+      <polygon points="45,200 95,175 135,195 85,220" fill="#145058" stroke="#7df0b5" stroke-width="1.2"/>
+      <polygon points="45,200 45,214 85,234 85,220" fill="#0b3138" stroke="#7df0b5" stroke-width="1.2"/>
+      <polygon points="85,220 85,234 135,209 135,195" fill="#08262b" stroke="#7df0b5" stroke-width="1.2"/>
+      <polygon points="57,197 77,187 92,195 72,205" fill="rgba(221,243,234,.25)"/>
+      <polygon points="160,176 200,156 232,172 192,192" fill="#145058" stroke="#7df0b5" stroke-width="1.2"/>
+      <line x1="160" y1="176" x2="160" y2="196" stroke="#7df0b5" stroke-width="1.2"/>
+      <line x1="192" y1="192" x2="192" y2="212" stroke="#7df0b5" stroke-width="1.2"/>
+      <line x1="232" y1="172" x2="232" y2="192" stroke="#7df0b5" stroke-width="1.2"/>
+      <polyline class="walk" points="112,246 150,252 188,232 176,206 142,216 122,200" fill="none" stroke="#7df0b5" stroke-width="2" stroke-dasharray="6 6" stroke-linecap="round"/>
+      <g fill="#2bb673"><circle cx="112" cy="246" r="3.5"/><circle cx="150" cy="252" r="3.5"/><circle cx="188" cy="232" r="3.5"/><circle cx="176" cy="206" r="3.5"/><circle cx="142" cy="216" r="3.5"/></g>
+      <polygon points="122,192 129,205 115,205" fill="#3ba7ff" stroke="#eaf7f1" stroke-width="1"/>
+      <text class="deco-label" x="130" y="305" text-anchor="middle">Walk the room</text>
+    </svg>
+  </div>
+  <!-- Right: phone scanning into a cloud of 3D points -->
+  <div class="deco deco-right" aria-hidden="true">
+    <svg viewBox="0 0 260 320">
+      <polygon points="104,112 104,190 228,236 228,66" fill="rgba(43,182,115,.10)"/>
+      <rect x="18" y="66" width="90" height="170" rx="16" fill="#08262b" stroke="#ddf3ea" stroke-width="2"/>
+      <rect x="26" y="82" width="74" height="138" rx="8" fill="#0f3d44"/>
+      <rect x="51" y="72" width="24" height="4" rx="2" fill="#ddf3ea" opacity=".6"/>
+      <g stroke="#7df0b5" stroke-width="1.2" fill="none" opacity=".8">
+        <polyline points="34,180 34,120 63,104 92,120 92,180"/><line x1="63" y1="104" x2="63" y2="164"/>
+        <polyline points="34,180 63,196 92,180"/><line x1="63" y1="164" x2="34" y2="180"/><line x1="63" y1="164" x2="92" y2="180"/>
+      </g>
+      <circle class="rec" cx="63" cy="208" r="5" fill="#2bb673"/>
+      <g class="scanline"><line x1="132" y1="78" x2="132" y2="226" stroke="#3ba7ff" stroke-width="2" opacity=".75"/></g>
+      <g>
+        <circle class="tw" cx="190" cy="110" r="5" fill="#2bb673"/><circle class="tw" cx="212" cy="128" r="3.5" fill="#7df0b5"/>
+        <circle class="tw" cx="176" cy="132" r="4" fill="#3ba7ff"/><circle class="tw" cx="200" cy="150" r="6" fill="#2bb673"/>
+        <circle class="tw" cx="222" cy="160" r="3" fill="#ddf3ea"/><circle class="tw" cx="168" cy="160" r="3.5" fill="#7df0b5"/>
+        <circle class="tw" cx="186" cy="176" r="5" fill="#3ba7ff"/><circle class="tw" cx="210" cy="186" r="4" fill="#2bb673"/>
+        <circle class="tw" cx="230" cy="138" r="2.5" fill="#7df0b5"/><circle class="tw" cx="158" cy="140" r="2.5" fill="#ddf3ea"/>
+        <circle class="tw" cx="196" cy="200" r="3" fill="#7df0b5"/><circle class="tw" cx="176" cy="196" r="2.5" fill="#2bb673"/>
+        <circle class="tw" cx="218" cy="104" r="2.5" fill="#3ba7ff"/><circle class="tw" cx="182" cy="94" r="3" fill="#7df0b5"/>
+        <circle class="tw" cx="226" cy="204" r="2.5" fill="#ddf3ea"/><circle class="tw" cx="162" cy="118" r="2" fill="#2bb673"/>
+        <circle class="tw" cx="204" cy="118" r="2" fill="#ddf3ea"/><circle class="tw" cx="194" cy="166" r="2.5" fill="#7df0b5"/>
+      </g>
+      <text class="deco-label" x="63" y="268" text-anchor="middle">Scan</text>
+      <text class="deco-label" x="196" y="268" text-anchor="middle">3D twin</text>
+      <line x1="96" y1="262" x2="152" y2="262" stroke="#9cc9ba" stroke-width="1.5"/>
+      <polyline points="146,257 153,262 146,267" fill="none" stroke="#9cc9ba" stroke-width="1.5"/>
+    </svg>
+  </div>
+  <div class="loader">
+    <div class="logo display">Namma <span>Space</span></div>
+    <div class="what" id="loadWhat">Loading room…</div>
+    <div class="bar"><div id="barFill"></div></div>
+    <div class="pct" id="pct">0%</div>
+    <div class="tip" id="tip"></div>
+    <label class="primary hidden" id="loaderPick" style="margin-top:18px">
+      <i class="ti ti-upload"></i> Open a scan from this computer
+      <input type="file" id="loaderFile" accept=".ply,.splat,.ksplat" hidden>
+    </label>
+  </div>
+</div>
+
+<!-- ===== How to explore ===== -->
+<div id="intro" class="overlay hidden">
+  <div class="card panel">
+    <h2 class="display">Explore the room</h2>
+    <p>This room was scanned with a phone and rebuilt in 3D. Walk around freely.</p>
+    <div class="how">
+      <div>
+        <div class="keys">
+          <div class="key blank"></div><div class="key">W</div><div class="key blank"></div>
+          <div class="key">A</div><div class="key">S</div><div class="key">D</div>
+        </div>
+        <b>Walk</b><small>WASD or arrow keys · Shift to run</small>
+      </div>
+      <div><div class="ic"><i class="ti ti-hand-move"></i></div><b>Look around</b><small>Drag the screen</small></div>
+      <div><div class="ic"><i class="ti ti-device-gamepad-2"></i></div><b>On a phone</b><small>Joystick to walk, drag to look</small></div>
+    </div>
+    <div class="row">
+      <label class="check"><input type="checkbox" id="noIntro"> Don't show again</label>
+      <button class="primary" id="enter"><i class="ti ti-player-play"></i> Enter room</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== Original capture video ===== -->
+<div id="videoBox" class="overlay hidden">
+  <div class="video-card panel">
+    <div class="drawer-head">
+      <h2 class="display" style="font-size:20px;margin:0;color:var(--mint)">Original capture</h2>
+      <button class="x" id="closeVideo" aria-label="Close"><i class="ti ti-x"></i></button>
+    </div>
+    <div class="video-frame" id="videoFrame"></div>
+  </div>
+</div>
+
+<!-- ===== Top HUD ===== -->
+<div id="top">
+  <div class="brand panel" onclick="location.href='index.html'" style="cursor:pointer" title="Home">
+    <div class="brand-mark"><i class="ti ti-box"></i></div>
+    <div>
+      <div class="brand-title display">Namma Space</div>
+      <div class="brand-room" id="roomName">—</div>
+    </div>
+  </div>
+  <div class="tools panel">
+    <button class="tool" id="btnRooms"><i class="ti ti-layout-grid"></i><span>Rooms</span></button>
+    <button class="tool" id="btnVideo"><i class="ti ti-movie"></i><span>Video</span></button>
+    <button class="tool" id="btnFind"><i class="ti ti-search"></i><span>Find</span></button>
+    <button class="tool" id="btnCompare"><i class="ti ti-columns-2"></i><span>Real vs 3D</span></button>
+    <button class="tool" id="btnReport"><i class="ti ti-certificate"></i><span>Report</span></button>
+    <a class="tool" id="btnPlan" href="plan.html" style="text-decoration:none"><i class="ti ti-layout-board"></i><span>Floor plan</span></a>
+    <a class="tool" id="btnCoach" href="capture.html" style="text-decoration:none"><i class="ti ti-video"></i><span>Capture</span></a>
+    <button class="tool on" id="btnMap"><i class="ti ti-map"></i><span>Map</span></button>
+    <button class="tool" id="btnHelp" aria-label="Help"><i class="ti ti-help"></i></button>
+    <button class="tool" id="btnFull" aria-label="Fullscreen"><i class="ti ti-maximize"></i></button>
+  </div>
+</div>
+
+<!-- ===== Rooms drawer ===== -->
+<div id="drawer" class="panel hidden">
+  <div class="drawer-head">
+    <h2 class="display">Rooms</h2>
+    <button class="x" id="closeDrawer" aria-label="Close"><i class="ti ti-x"></i></button>
+  </div>
+  <div id="roomList"></div>
+  <label class="add"><i class="ti ti-upload"></i> Open your own scan (.splat / .ply)
+    <input type="file" id="file" accept=".ply,.splat,.ksplat" hidden>
+  </label>
+</div>
+
+<!-- ===== Joystick ===== -->
+<div id="joy">
+  <i class="ti ti-chevron-up arrow up"></i><i class="ti ti-chevron-down arrow down"></i>
+  <i class="ti ti-chevron-left arrow left"></i><i class="ti ti-chevron-right arrow right"></i>
+  <div id="knob"></div>
+</div>
+
+<!-- ===== Bottom controls ===== -->
+<div id="controls" class="panel">
+  <button class="tool mobile-only" id="btnUp" aria-label="Move up"><i class="ti ti-arrow-big-up-lines"></i></button>
+  <button class="tool mobile-only" id="btnDown" aria-label="Move down"><i class="ti ti-arrow-big-down-lines"></i></button>
+  <button class="tool" id="btnTour"><i class="ti ti-route"></i><span>Tour</span></button>
+  <button class="tool" id="btnDoll"><i class="ti ti-home-2"></i><span>Dollhouse</span></button>
+  <button class="tool" id="btnSpeed"><i class="ti ti-run"></i><span id="speedLabel">1x</span></button>
+  <button class="tool" id="btnReset"><i class="ti ti-target"></i><span>Reset</span></button>
+  <button class="tool" id="btnFlip"><i class="ti ti-arrows-vertical"></i><span>Flip</span></button>
+</div>
+
+<!-- ===== Minimap ===== -->
+<div id="map" class="panel">
+  <div class="label"><b>MAP</b><span id="mapRoom" class="hidden"></span><div class="chips"><button class="chip on" id="chipPath">Path</button><button class="chip" id="chipCov">Coverage</button></div></div>
+  <canvas id="mapCanvas" width="320" height="320"></canvas>
+  <div class="maplegend hidden" id="covLegend"><span><i class="sw" style="background:#2bb673"></i>Well filmed</span><span><i class="sw" style="background:#f2c94c"></i>Few views</span><span><i class="sw" style="background:#e5484d"></i>Not filmed</span></div>
+</div>
+
+<!-- ===== Labels, search, compare ===== -->
+<div id="torch" class="hidden"><div class="dark"></div><div class="glow"></div></div>
+<div id="lightPanel" class="panel" role="group" aria-label="Lighting">
+  <div class="cap">LIGHT</div>
+  <button class="lt" data-mode="torch" title="Flashlight (dark room)">
+    <svg viewBox="0 0 64 40" aria-hidden="true"><path d="M38 12 L64 0 V40 L38 28 Z" fill="rgba(255,236,170,.65)"/><rect x="2" y="14" width="24" height="12" rx="4" fill="#145058" stroke="currentColor" stroke-width="2"/><path d="M26 11 H33 L38 7 V33 L33 29 H26 Z" fill="#0f3d44" stroke="currentColor" stroke-width="2"/><rect x="36" y="9" width="4" height="22" rx="2" fill="#fff3c4"/></svg>
+    Flashlight</button>
+  <button class="lt" data-mode="dim" title="Flashlight with the room dimly lit">
+    <svg viewBox="0 0 64 40" aria-hidden="true"><rect x="2" y="2" width="60" height="36" rx="5" fill="rgba(156,201,186,.18)" stroke="currentColor" stroke-width="2"/><circle cx="32" cy="20" r="11" fill="rgba(255,240,200,.85)"/></svg>
+    Dim room</button>
+  <button class="lt" data-mode="lights" title="Lights on (whole room)">
+    <svg viewBox="0 0 64 40" aria-hidden="true"><path d="M32 6 a11 11 0 0 1 6 20 v4 h-12 v-4 a11 11 0 0 1 6 -20 z" fill="rgba(255,236,170,.9)" stroke="currentColor" stroke-width="2"/><rect x="27" y="32" width="10" height="4" rx="1.5" fill="currentColor"/><g stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M10 18 H16"/><path d="M48 18 H54"/><path d="M15 6 L19 10"/><path d="M49 6 L45 10"/></g></svg>
+    Lights on</button>
+</div>
+<div id="tags"></div>
+<div id="findBox" class="panel hidden">
+  <div class="drawer-head">
+    <h2 class="display">Find in room</h2>
+    <button class="x" id="closeFind" aria-label="Close"><i class="ti ti-x"></i></button>
+  </div>
+  <label class="search"><i class="ti ti-search"></i><input id="findInput" placeholder="Try: bed, desk, door" autocomplete="off"></label>
+  <div id="findList"></div>
+  <div class="edit-row" id="editRow">
+    <button class="ghost" id="btnAddLabel"><i class="ti ti-tag"></i> Add label where I look</button>
+    <button class="ghost" id="btnSaveLabels"><i class="ti ti-download"></i> Download labels.json</button>
+  </div>
+</div>
+<div id="crosshair" class="hidden"></div>
+<div id="labelForm" class="panel hidden">
+  <b style="font-size:14px">New label</b>
+  <input id="lfName" placeholder="Name (e.g. Study desk)">
+  <input id="lfInfo" placeholder="Details (e.g. 1.2 m x 0.6 m, wood)">
+  <div class="row"><button class="ghost" id="lfCancel">Cancel</button><button class="primary" id="lfSave"><i class="ti ti-check"></i> Save label</button></div>
+</div>
+<div id="infoCard" class="panel hidden">
+  <button class="x" id="closeInfo" aria-label="Close"><i class="ti ti-x"></i></button>
+  <h3 id="infoTitle"></h3>
+  <p id="infoText"></p>
+  <div class="edit-row"><button class="ghost" id="infoGo"><i class="ti ti-walk"></i> Walk here</button><button class="ghost hidden" id="infoDel"><i class="ti ti-trash"></i> Delete</button></div>
+</div>
+<div id="cmp" class="hidden">
+  <img id="cmpImg" alt="Original video frame">
+  <div id="cmpEdge"></div>
+  <div class="cmp-tagline" id="cmpL">REAL VIDEO FRAME</div>
+  <div class="cmp-tagline" id="cmpR">OUR 3D RECONSTRUCTION</div>
+</div>
+<div id="cmpBar" class="panel hidden">
+  <button class="tool" id="cmpPrev" aria-label="Previous view"><i class="ti ti-chevron-left"></i></button>
+  <span class="count" id="cmpCount">1/1</span>
+  <button class="tool" id="cmpNext" aria-label="Next view"><i class="ti ti-chevron-right"></i></button>
+  <input type="range" id="cmpSlider" min="0" max="100" value="50" aria-label="Real vs 3D slider">
+  <button class="tool" id="cmpClose" aria-label="Close compare"><i class="ti ti-x"></i></button>
+</div>
+
+<div id="report" class="overlay hidden" style="background:rgba(6,29,33,.72)">
+  <div class="card panel">
+    <div class="drawer-head"><h2 class="display">Scan report card</h2><button class="x" id="closeReport" aria-label="Close"><i class="ti ti-x"></i></button></div>
+    <div id="reportBody"></div>
+  </div>
+</div>
+<div id="toast" class="panel hidden"></div>
+
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+    "@mkkellogg/gaussian-splats-3d": "https://cdn.jsdelivr.net/npm/@mkkellogg/gaussian-splats-3d@0.4.7/build/gaussian-splats-3d.module.js"
+  }
+}
+</script>
+
+<script type="module">
+import * as THREE from 'three';
+import * as GaussianSplats3D from '@mkkellogg/gaussian-splats-3d';
+
+/* ==========================================================================
+   ROOMS — add a room by copying a block. Put the files next to index.html.
+     file:      the 3D scan (.splat or .ply)
+     video:     the original capture: a file (room.mp4), a YouTube "embed" link,
+                or a Google Drive "preview" link. Leave '' if you have none.
+     floorplan: optional top-down image for the minimap ('' = auto grid)
+     start:     where you stand when the room opens [x, y, z]
+     yaw:       which way you face at the start (radians)
+     flip:      true if the scan loads upside down
+     map:       centre and size (in scan units) that the minimap shows
+   ========================================================================== */
+const ROOMS = [
+  { name: 'Hostel room', file: 'room.splat', dollhouse: 'dollhouse.splat', ceil: 2.84, dims: { w: 5.81, d: 6.79, h: 2.84 }, video: '', floorplan: 'floorplan.png', coverage: 'coverage.png', start: [-0.089, 1.5, -1.103], yaw: -2.1739, flip: false, map: { centerX: 0, centerZ: 0, size: 8.250 }, collision: { res: 0.100, x0: -3.4557, z0: -4.1251, w: 70, h: 83, rle: '1934,01,167,01,116,01,11,01,149,01,117,04,166,05,164,010,158,05,11,05,11,01,11,01,152,07,13,03,13,01,11,01,135,01,12,01,111,07,15,02,16,01,11,01,132,04,14,024,14,01,133,03,15,025,145,025,145,025,145,025,138,02,13,027,13,01,133,033,11,03,133,038,132,039,131,041,129,040,131,039,131,040,131,040,130,040,130,05,11,015,12,017,130,04,11,017,11,01,11,010,11,03,131,034,13,02,131,035,11,02,132,037,133,04,11,031,139,030,140,029,141,027,143,024,140,01,12,026,140,030,140,030,141,030,140,031,139,031,138,033,132,01,14,033,137,033,131,01,15,033,136,034,136,034,136,034,136,034,135,035,135,034,136,034,136,033,137,032,138,031,139,030,140,029,141,027,143,024,146,016,13,05,146,016,15,02,147,04,11,02,11,08,155,01,16,07,1670,', solid: '093,11,068,11,060,12,07,11,056,12,011,11,051,11,02,11,01,12,01,14,03,14,051,120,06,11,043,122,04,11,043,13,02,15,01,116,042,11,08,12,010,15,01,11,05,11,015,11,021,12,04,11,019,11,043,12,04,11,019,11,014,11,06,11,021,12,03,11,018,13,05,13,05,17,08,12,013,12,04,11,016,15,03,14,01,11,02,110,07,12,012,11,06,11,013,14,01,18,05,110,04,11,02,13,01,11,014,12,012,13,02,11,01,18,06,115,02,14,015,12,07,12,01,11,02,14,01,16,01,11,011,110,03,12,016,12,06,16,01,13,01,11,01,15,013,11,02,16,04,12,017,11,02,11,04,13,01,11,05,11,02,11,019,11,01,11,01,11,04,13,011,12,01,13,04,11,02,12,01,11,01,18,010,11,05,11,05,11,02,11,02,16,010,12,01,18,06,11,02,11,02,13,09,11,01,11,04,11,02,11,06,13,02,14,08,17,01,14,06,11,02,11,01,14,016,11,01,13,03,14,03,12,01,11,08,13,03,16,07,11,01,15,017,15,02,13,05,14,08,14,02,16,04,18,02,11,016,12,01,18,03,11,02,12,08,13,03,13,01,19,01,11,02,11,019,12,01,13,01,14,01,11,05,11,08,12,04,18,02,13,016,12,06,12,01,13,02,14,05,12,08,14,02,16,023,12,06,12,06,15,02,14,010,12,02,15,013,11,08,13,08,12,05,15,02,13,012,12,018,11,02,12,04,14,016,16,01,12,010,12,022,11,05,14,019,15,011,13,07,12,016,17,020,15,09,12,01,11,06,13,016,17,019,16,020,13,014,11,03,14,01,13,015,14,022,13,016,11,01,13,02,12,018,12,022,14,016,12,01,14,08,11,011,11,022,14,015,12,01,12,046,14,016,11,01,11,02,11,01,11,01,11,041,13,06,11,010,11,01,11,046,14,036,11,029,14,066,11,01,12,066,11,01,12,06,11,038,11,019,15,05,12,058,19,01,12,058,112,038,11,019,15,01,13,042,11,018,12,049,11,017,14,067,13,067,14,066,14,066,14,046,11,019,13,068,12,017,11,049,13,067,13,067,12,065,15,065,15,068,12,048,11,017,13,066,14,049,11,017,11,01,11,067,11,01,11,049,11,014,13,02,11,067,13,069,11,061,11,07,11,061,12,04,13,069,11,069,11,067,13,011,11,05,13,029,11,010,11,06,13,09,13,05,15,02,12,04,12,08,11,08,11,010,11,06,14,04,11,02,18,01,117,02,11,02,14,03,11,02,12,010,11,05,13,03,12,01,136,07,11,011,12,04,19,01,11,01,11,02,129,03,11,017,12,03,112,03,112,07,15,01,14,024,11,02,110,05,16,01,13,09,14,03,11,01,11,042,12,016,11,07,12,024,11,035,11,07,12,025,11,034,11,07,11,0155,' }, path: [[-0.09,-1.1,-1.264],[0.01,-0.75,-1.12],[0.13,-0.39,-1.073],[0.22,0.02,-0.974],[0.01,0.23,-0.86],[-0.28,-0.29,-0.855],[-0.31,-0.66,-0.909],[-0.47,-0.86,-0.909],[-0.16,-1.09,-1.259],[-0.08,-1.34,-1.597],[0.14,-1.2,-1.72],[0.51,-1.13,-2.029],[0.62,-1.36,-2.511],[0.91,-1.24,-2.886],[1.04,-0.84,-3.062],[0.97,-1.15,-2.926],[0.79,-1.36,-2.877],[0.54,-1.44,-2.782],[0.31,-1.1,-2.517],[0.66,-1.19,-2.496],[0.78,-0.94,-2.719],[0.66,-1.33,-3.041],[0.73,-1.59,3.092],[0.76,-1.24,2.759],[0.8,-0.99,2.572],[0.3,-1.07,2.295],[-0.01,-0.99,2.17],[-0.28,-1.01,2.263],[-0.5,-0.78,2.561],[-0.48,-0.47,2.686],[-0.66,-0.08,2.821],[-0.66,0.22,3.058],[-0.48,0.5,-3.118],[-0.62,0.96,3.141],[-0.5,1.43,3.072],[-0.64,1.85,2.959],[-0.67,2.1,1.902],[-0.34,1.73,1.926],[0.25,1.61,1.978],[-0.29,1.69,2.171],[-0.61,1.29,2.369],[-0.61,0.79,2.466],[-0.55,1.21,2.911],[-0.59,1.52,3.099],[-0.87,1.77,-2.995],[-0.7,2.06,-2.805],[-0.92,2.24,-2.494],[-0.73,2.71,-1.798],[-1.09,2.48,-0.604],[-0.82,2.45,-0.067],[-0.66,2.17,0.093],[-0.59,1.92,0.176],[-0.63,1.44,0.379],[-0.52,0.96,0.642],[-0.98,0.83,1.432],[-1.01,1.1,1.904],[-0.71,0.93,2.789],[-0.68,0.47,2.897],[-0.54,-0.09,2.811],[-0.54,-0.39,2.729],[-0.53,-0.73,2.601],[-0.3,-0.99,2.016],[-0.12,-1.35,1.613],[0.14,-1.39,1.454],[0.43,-1.32,1.208],[0.13,-1.18,0.801],[-0.15,-1.36,0.528],[-0.39,-1.29,0.422],[-0.55,-1.55,0.154],[-0.55,-1.19,0.035],[-0.57,-0.81,0.001],[-0.55,-0.44,-0.036],[-0.72,-0.09,-0.089],[-0.67,0.27,-0.116],[-0.64,0.54,-0.117],[-0.48,1.81,-0.106],[-0.54,1.36,0.072],[-0.49,1.0,0.221],[-0.61,1.38,0.599],[-0.73,1.69,0.508],[-0.69,1.98,0.259],[-0.98,1.92,0.142],[-0.99,1.66,-0.041],[-0.92,1.32,-0.028],[-0.53,0.74,0.076],[-0.53,0.37,0.157],[-0.54,0.03,0.282],[-0.46,-0.27,0.189],[-0.6,-0.68,0.09],[-0.44,-1.13,0.012],[0.9,-1.51,0.085],[1.06,-1.72,0.179],[0.79,-1.52,0.328],[0.94,-1.29,1.279],[0.67,-1.3,1.283],[0.98,-1.09,1.125],[1.22,-0.96,1.111]], views: [], report: {"score":90,"grade":"A","items":[{"name":"Room coverage","value":"93% of surfaces seen by 5+ frames","ok":true,"tip":"Great coverage."},{"name":"Corners","value":"2 of 4 corners filmed well","ok":false,"tip":"Step back from each corner and sweep slowly across it."},{"name":"Heights","value":"phone moved through 0.72 m of height","ok":true,"tip":"Good: you filmed at several heights."},{"name":"Angles","value":"39% tilted down, 18% tilted up","ok":true,"tip":"Floor and ceiling both filmed."},{"name":"Smooth movement","value":"98% of steps were smooth","ok":true,"tip":"Nice and steady."},{"name":"Frames used","value":"304 frames placed in 3D","ok":true,"tip":"Plenty of frames."}]} }
+];
+
+/* ---------- show the same side illustrations behind the intro card ---------- */
+document.querySelectorAll('#loader .deco').forEach(d => document.getElementById('intro').prepend(d.cloneNode(true)));
+
+/* ---------- helpers ---------- */
+const $ = id => document.getElementById(id);
+const store = {
+  get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
+  set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+};
+let toastTimer;
+function toast(msg, ms = 3200) {
+  const t = $('toast'); t.textContent = msg; t.classList.remove('hidden');
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.add('hidden'), ms);
+}
+function formatFor(name) {
+  const n = name.toLowerCase();
+  if (n.endsWith('.ksplat')) return GaussianSplats3D.SceneFormat.KSplat;
+  if (n.endsWith('.splat')) return GaussianSplats3D.SceneFormat.Splat;
+  return GaussianSplats3D.SceneFormat.Ply;
+}
+
+/* ---------- 3D setup ---------- */
+const renderer = new THREE.WebGLRenderer({ antialias: false });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.setClearColor(0x061d21);
+document.body.prepend(renderer.domElement);
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(70, window.innerWidth / window.innerHeight, 0.05, 500);
+camera.rotation.order = 'YXZ';
+addEventListener('resize', () => {
+  camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight);
+});
+
+/* ---------- state ---------- */
+let room = null, splat = null, flipped = false, loading = false;
+let yaw = 0, pitch = 0;
+const trail = [];
+const speeds = [0.5, 1, 2]; let speedIndex = 1;
+const keys = {};
+let joyX = 0, joyY = 0;
+
+/* ---------- loading screen ---------- */
+const tips = [
+  'Tip: hold Shift to run.',
+  'Tip: press M to hide the map, R to reset your position.',
+  'Tip: this room was filmed on a phone in about 4 minutes.',
+  'Tip: views look sharpest from where the phone actually went.'
+];
+let tipTimer;
+function showLoader(name) {
+  $('loadWhat').textContent = 'Loading ' + name + '…';
+  $('barFill').style.width = '0%'; $('pct').textContent = '0%';
+  $('loader').classList.remove('hidden');
+  $('loaderPick').classList.add('hidden');
+  let i = 0; $('tip').textContent = tips[0];
+  clearInterval(tipTimer); tipTimer = setInterval(() => { i = (i + 1) % tips.length; $('tip').textContent = tips[i]; }, 2800);
+}
+function setProgress(p) {
+  const v = Math.max(0, Math.min(100, Math.round(p || 0)));
+  $('barFill').style.width = v + '%'; $('pct').textContent = v + '%';
+}
+function hideLoader() { clearInterval(tipTimer); $('loader').classList.add('hidden'); }
+
+/* ---------- load a room ---------- */
+async function loadRoom(r) {
+  if (loading) return;
+  loading = true; room = r; flipped = !!r.flip;
+  showLoader(r.name);
+  if (splat) { scene.remove(splat); try { await splat.dispose(); } catch (e) {} splat = null; }
+
+  // Check the scan can actually be reached before trying to load it
+  const problem = await checkFile(r);
+  if (problem) {
+    $('loadWhat').textContent = problem;
+    $('pct').textContent = 'Could not load';
+    $('tip').textContent = 'Fix this and refresh, or open the scan file directly:';
+    clearInterval(tipTimer);
+    $('loaderPick').classList.remove('hidden');
+    $('roomName').textContent = r.name; $('mapRoom').textContent = r.name;
+    renderRoomList();
+    loading = false;
+    return;
+  }
+
+  // the room 'assembles itself': splats fade in from the centre outwards
+  const reveal = (GaussianSplats3D.SceneRevealMode && GaussianSplats3D.SceneRevealMode.Gradual !== undefined) ? { sceneRevealMode: GaussianSplats3D.SceneRevealMode.Gradual, sceneFadeInRateMultiplier: 0.3 } : {};
+  splat = new GaussianSplats3D.DropInViewer(Object.assign({ gpuAcceleratedSort: false, sharedMemoryForWorkers: false }, reveal));
+  scene.add(splat);
+  const q = flipped ? [1, 0, 0, 0] : [0, 0, 0, 1];
+  try {
+    await splat.addSplatScene(r.url || r.file, {
+      format: formatFor(r.file),
+      showLoadingUI: false,
+      rotation: q,
+      onProgress: (p) => setProgress(p)
+    });
+    setProgress(100);
+  } catch (err) {
+    console.error(err);
+    toast('Could not load "' + r.file + '". Is the file next to index.html?', 6000);
+  }
+  $('roomName').textContent = r.name;
+  $('mapRoom').textContent = r.name;
+  loadFloorplan(r);
+  buildGrid(r);
+  resetPosition();
+  renderRoomList();
+  roomExtras(r);
+  hideLoader();
+  loading = false;
+  if (store.get('ns-no-intro') !== '1' && !introShown) { $('intro').classList.remove('hidden'); introShown = true; }
+}
+let introShown = false;
+
+async function checkFile(r) {
+  if (r.url) return null; // a file picked from this computer
+  if (location.protocol === 'file:') {
+    return 'This page was opened by double-clicking. Open it through Live Server or your Netlify link instead.';
+  }
+  try {
+    const res = await fetch(r.file, { method: 'HEAD', cache: 'no-store' });
+    if (!res.ok) {
+      return 'Cannot find "' + r.file + '". Put it in the same folder as index.html (check the exact name).';
+    }
+  } catch (e) {
+    return 'Cannot reach "' + r.file + '". Check your connection and that the file was uploaded.';
+  }
+  return null;
+}
+
+function resetPosition() {
+  const s = (room && room.start) || [0, 0, 0];
+  camera.position.set(s[0], s[1], s[2]);
+  yaw = (room && room.yaw) || 0; pitch = 0;
+  trail.length = 0;
+}
+
+/* ---------- rooms drawer ---------- */
+const customRooms = [];
+function renderRoomList() {
+  const list = $('roomList'); list.innerHTML = '';
+  [...ROOMS, ...customRooms].forEach(r => {
+    const b = document.createElement('button');
+    b.className = 'room' + (r === room ? ' current' : '');
+    b.innerHTML = '<div class="thumb"><i class="ti ' + (r.custom ? 'ti-file-3d' : 'ti-door') + '"></i></div>' +
+      '<div class="meta"><div class="name"></div><div class="sub"></div></div>';
+    b.querySelector('.name').textContent = r.name;
+    b.querySelector('.sub').textContent = r === room ? 'Viewing now' : (r.custom ? 'Your file' : (r.video ? 'Scan + original video' : 'Scan'));
+    b.onclick = () => { $('drawer').classList.add('hidden'); $('btnRooms').classList.remove('on'); if (r !== room) loadRoom(r); };
+    list.appendChild(b);
+  });
+}
+$('btnRooms').onclick = () => { const d = $('drawer'); d.classList.toggle('hidden'); $('btnRooms').classList.toggle('on', !d.classList.contains('hidden')); };
+$('closeDrawer').onclick = () => { $('drawer').classList.add('hidden'); $('btnRooms').classList.remove('on'); };
+$('loaderFile').addEventListener('change', e => {
+  const f = e.target.files[0]; if (!f) return;
+  const dt = new DataTransfer(); dt.items.add(f);
+  $('file').files = dt.files; $('file').dispatchEvent(new Event('change'));
+  e.target.value = '';
+});
+$('file').addEventListener('change', e => {
+  const f = e.target.files[0]; if (!f) return;
+  const r = { name: f.name, file: f.name, url: URL.createObjectURL(f), video: '', floorplan: '', start: [0, 0, 0], yaw: 0, flip: false, map: { centerX: 0, centerZ: 0, size: 8 }, custom: true };
+  customRooms.push(r); $('drawer').classList.add('hidden'); $('btnRooms').classList.remove('on');
+  loadRoom(r); e.target.value = '';
+});
+
+/* ---------- original video ---------- */
+function openVideo() {
+  const box = $('videoFrame'); box.innerHTML = '';
+  const v = room && room.video;
+  if (!v) {
+    box.innerHTML = '<div class="video-empty">No capture video for this room yet.<br>Add one in the ROOMS list in index.html.</div>';
+  } else if (/youtube\.com\/embed|youtu\.be|drive\.google\.com/.test(v)) {
+    const f = document.createElement('iframe'); f.src = v; f.allow = 'autoplay; fullscreen'; f.allowFullscreen = true; box.appendChild(f);
+  } else {
+    const vid = document.createElement('video'); vid.src = v; vid.controls = true; vid.playsInline = true; vid.autoplay = true;
+    vid.onerror = () => { box.innerHTML = '<div class="video-empty">Could not play "' + v + '". Check the file is next to index.html.</div>'; };
+    box.appendChild(vid);
+  }
+  $('videoBox').classList.remove('hidden');
+}
+function closeVideo() { $('videoBox').classList.add('hidden'); $('videoFrame').innerHTML = ''; }
+$('btnVideo').onclick = openVideo;
+$('closeVideo').onclick = closeVideo;
+$('videoBox').addEventListener('click', e => { if (e.target.id === 'videoBox') closeVideo(); });
+
+/* ---------- intro / help ---------- */
+$('enter').onclick = () => { if ($('noIntro').checked) store.set('ns-no-intro', '1'); $('intro').classList.add('hidden'); };
+$('btnHelp').onclick = () => $('intro').classList.remove('hidden');
+
+/* ---------- buttons ---------- */
+$('btnMap').onclick = () => { $('map').classList.toggle('hidden'); $('btnMap').classList.toggle('on', !$('map').classList.contains('hidden')); };
+$('btnFull').onclick = () => {
+  try { if (!document.fullscreenElement) document.documentElement.requestFullscreen(); else document.exitFullscreen(); }
+  catch (e) { toast('Fullscreen is not available here.'); }
+};
+document.addEventListener('fullscreenchange', () => {
+  $('btnFull').querySelector('i').className = 'ti ' + (document.fullscreenElement ? 'ti-minimize' : 'ti-maximize');
+});
+$('btnSpeed').onclick = () => { speedIndex = (speedIndex + 1) % speeds.length; $('speedLabel').textContent = speeds[speedIndex] + 'x'; };
+$('btnReset').onclick = resetPosition;
+$('btnFlip').onclick = () => { if (room) { room.flip = !room.flip; loadRoom(room); } };
+function hold(btn, code) {
+  btn.addEventListener('pointerdown', e => { e.preventDefault(); keys[code] = true; });
+  ['pointerup', 'pointerleave', 'pointercancel'].forEach(ev => btn.addEventListener(ev, () => { keys[code] = false; }));
+}
+hold($('btnUp'), 'KeyE'); hold($('btnDown'), 'KeyQ');
+
+/* ---------- joystick ---------- */
+const joy = $('joy'), knob = $('knob'); let joyId = null;
+function moveKnob(e) {
+  const r = joy.getBoundingClientRect(), max = r.width / 2 - 16;
+  let dx = e.clientX - (r.left + r.width / 2), dy = e.clientY - (r.top + r.height / 2);
+  const d = Math.hypot(dx, dy); if (d > max) { dx *= max / d; dy *= max / d; }
+  knob.style.transform = 'translate(' + dx + 'px,' + dy + 'px)';
+  joyX = dx / max; joyY = dy / max;
+}
+joy.addEventListener('pointerdown', e => { joyId = e.pointerId; try { joy.setPointerCapture(e.pointerId); } catch (err) {} joy.classList.add('active'); moveKnob(e); });
+joy.addEventListener('pointermove', e => { if (e.pointerId === joyId) moveKnob(e); });
+function releaseJoy(e) { if (e.pointerId !== joyId) return; joyId = null; joyX = joyY = 0; knob.style.transform = ''; joy.classList.remove('active'); }
+joy.addEventListener('pointerup', releaseJoy); joy.addEventListener('pointercancel', releaseJoy);
+
+/* ---------- drag to look ---------- */
+const canvas = renderer.domElement; let lookId = null, lx = 0, ly = 0;
+canvas.addEventListener('pointerdown', e => { if (lookId !== null) return; lookId = e.pointerId; lx = e.clientX; ly = e.clientY; try { canvas.setPointerCapture(e.pointerId); } catch (err) {} });
+canvas.addEventListener('pointermove', e => {
+  if (e.pointerId !== lookId) return;
+  yaw -= (e.clientX - lx) * 0.004; pitch -= (e.clientY - ly) * 0.004;
+  pitch = Math.max(-1.4, Math.min(1.4, pitch)); lx = e.clientX; ly = e.clientY;
+});
+const endLook = e => { if (e.pointerId === lookId) lookId = null; };
+canvas.addEventListener('pointerup', endLook); canvas.addEventListener('pointercancel', endLook);
+
+/* ---------- keyboard ---------- */
+addEventListener('keydown', e => {
+  if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
+  keys[e.code] = true;
+  if (e.code === 'KeyR') resetPosition();
+  if (e.code === 'KeyM') $('btnMap').click();
+  if (e.code === 'KeyH') $('btnHelp').click();
+  if (e.code === 'KeyV') openVideo();
+  if (e.code === 'Escape') { closeVideo(); $('intro').classList.add('hidden'); $('drawer').classList.add('hidden'); $('btnRooms').classList.remove('on'); }
+});
+addEventListener('keyup', e => { keys[e.code] = false; });
+addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
+
+/* ---------- minimap ---------- */
+const mapCanvas = $('mapCanvas'), mctx = mapCanvas.getContext('2d');
+let planImg = null;
+function loadFloorplan(r) {
+  planImg = null;
+  if (!r.floorplan) return;
+  const img = new Image(); img.onload = () => { planImg = img; }; img.src = r.floorplan;
+}
+function worldToMap(x, z) {
+  const m = (room && room.map) || { centerX: 0, centerZ: 0, size: 8 };
+  const W = mapCanvas.width;
+  return [((x - m.centerX) / m.size + 0.5) * W, ((z - m.centerZ) / m.size + 0.5) * W];
+}
+function drawMap() {
+  const W = mapCanvas.width; mctx.clearRect(0, 0, W, W);
+  mctx.fillStyle = '#08262b'; mctx.fillRect(0, 0, W, W);
+  if (planImg) { mctx.globalAlpha = 0.9; mctx.drawImage(planImg, 0, 0, W, W); mctx.globalAlpha = 1; }
+  else {
+    const n = 8, c = W / n;
+    for (let r = 0; r < n; r++) for (let q = 0; q < n; q++) {
+      mctx.fillStyle = (r + q) % 2 ? '#0f3d44' : '#08262b';
+      mctx.fillRect(q * c, r * c, c, c);
+    }
+  }
+  if (trail.length > 1) {
+    mctx.strokeStyle = 'rgba(43,182,115,0.75)'; mctx.lineWidth = 4; mctx.lineCap = 'round'; mctx.lineJoin = 'round';
+    mctx.beginPath(); trail.forEach((p, i) => { const [u, v] = worldToMap(p[0], p[1]); i ? mctx.lineTo(u, v) : mctx.moveTo(u, v); }); mctx.stroke();
+  }
+  drawExtras();
+  const [u, v] = worldToMap(camera.position.x, camera.position.z);
+  mctx.save(); mctx.translate(u, v); mctx.rotate(-yaw);
+  mctx.fillStyle = 'rgba(59,167,255,0.22)';
+  mctx.beginPath(); mctx.moveTo(0, 0); mctx.arc(0, 0, 46, -Math.PI / 2 - 0.55, -Math.PI / 2 + 0.55); mctx.closePath(); mctx.fill();
+  mctx.fillStyle = '#3ba7ff'; mctx.strokeStyle = '#eaf7f1'; mctx.lineWidth = 3;
+  mctx.beginPath(); mctx.moveTo(0, -16); mctx.lineTo(11, 11); mctx.lineTo(0, 5); mctx.lineTo(-11, 11); mctx.closePath(); mctx.fill(); mctx.stroke();
+  mctx.restore();
+  mctx.fillStyle = 'rgba(234,247,241,0.7)'; mctx.font = '600 20px Inter, sans-serif'; mctx.textAlign = 'center'; mctx.fillText('N', W / 2, 26);
+}
+
+/* ==========================================================================
+   EXTRA FEATURES: labels + find, real-vs-3D compare, tour of the filming path,
+   coverage map, dollhouse view, scan report card.
+   All data comes from the room entry in ROOMS (filled in by the notebook)
+   plus an optional labels.json next to index.html.
+   ========================================================================== */
+const EDIT = new URLSearchParams(location.search).has('edit');
+let labels = [];
+let auto = null;            // what is moving the camera right now: walk / tour / compare / doll
+let covImg = null;
+const mapMode = { path: true, coverage: false };
+const v3 = new THREE.Vector3();
+const EYE = 1.5;
+
+function angDiff(a, b) { let d = a - b; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI; return d; }
+function ease(t) { return t < .5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2; }
+function esc(s) { return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+function iconFor(n) {
+  const s = n.toLowerCase();
+  if (/bed|mattress/.test(s)) return 'ti-bed';
+  if (/desk|table/.test(s)) return 'ti-desk';
+  if (/door/.test(s)) return 'ti-door';
+  if (/window|curtain/.test(s)) return 'ti-window';
+  if (/chair|sofa|seat/.test(s)) return 'ti-armchair';
+  if (/shelf|book|cupboard|wardrobe|almirah|cabinet/.test(s)) return 'ti-books';
+  if (/lamp|light/.test(s)) return 'ti-bulb';
+  if (/fan|ac|cooler/.test(s)) return 'ti-propeller';
+  if (/tv|screen|laptop|monitor|computer/.test(s)) return 'ti-device-desktop';
+  if (/bag|cloth|shoe/.test(s)) return 'ti-shirt';
+  if (/bottle|water|cup/.test(s)) return 'ti-bottle';
+  return 'ti-map-pin';
+}
+
+/* ---------- solid map (objects + walls, used to aim labels and hide tags behind walls) ---------- */
+let solid = null;
+function buildSolid(r) {
+  solid = null;
+  const c = r && r.collision; if (!c || !c.solid) return;
+  const g = new Uint8Array(c.w * c.h); let i = 0;
+  for (const run of c.solid.split(',')) { if (!run) continue; const v = run[0] === '1' ? 1 : 0, n = parseInt(run.slice(1), 10); g.fill(v, i, i + n); i += n; }
+  solid = { c, g };
+}
+function solidAt(x, z) {
+  if (!solid) return false;
+  const { c, g } = solid;
+  const j = Math.floor((x - c.x0) / c.res), i = Math.floor((z - c.z0) / c.res);
+  if (i < 0 || j < 0 || i >= c.h || j >= c.w) return true;
+  return g[i * c.w + j] === 1;
+}
+// the point you are looking at: first object/wall cell or the floor along the view ray
+function aimPoint() {
+  const d = new THREE.Vector3(); camera.getWorldDirection(d);
+  const p = camera.position.clone();
+  const ceil = (room && room.ceil) || 2.7;
+  for (let t = 0; t < 8; t += 0.03) {
+    p.copy(camera.position).addScaledVector(d, t);
+    if (p.y <= 0.02) return p.setY(0.02);
+    if (p.y >= ceil - 0.05) return p.setY(ceil - 0.05);
+    if (t > 0.3 && p.y > 0.2 && p.y < 1.85 && solidAt(p.x, p.z)) return p;
+  }
+  return camera.position.clone().addScaledVector(d, 2);
+}
+
+/* ---------- labels ---------- */
+async function loadLabels(r) {
+  labels = [];
+  if (!r.custom) {
+    try { const res = await fetch('labels.json', { cache: 'no-store' }); if (res.ok) labels = await res.json(); } catch (e) {}
+  }
+  if (Array.isArray(r.labels)) labels = labels.concat(r.labels);
+  if (EDIT) { const s = store.get('ns-labels'); if (s) { try { labels = JSON.parse(s); } catch (e) {} } }
+  if (!Array.isArray(labels)) labels = [];
+  buildTags(); renderFind();
+}
+function buildTags() {
+  const box = $('tags'); box.innerHTML = '';
+  labels.forEach(L => {
+    const el = document.createElement('div'); el.className = 'tag';
+    el.innerHTML = '<div class="pill"><i class="ti ' + iconFor(L.name) + '"></i>' + esc(L.name) +
+      (L.info ? ' <small>' + esc(L.info) + '</small>' : '') + '</div><div class="stem"></div><div class="dot"></div>';
+    el.addEventListener('pointerdown', e => e.stopPropagation());
+    el.onclick = () => showInfo(L);
+    box.appendChild(el); L._el = el;
+  });
+}
+function visibleFrom(L) {
+  if (!solid) return true;
+  const dx = L.x - camera.position.x, dz = L.z - camera.position.z, d = Math.hypot(dx, dz);
+  for (let t = 0.3; t < d - 0.45; t += 0.1) {
+    if (solidAt(camera.position.x + dx * t / d, camera.position.z + dz * t / d)) return false;
+  }
+  return true;
+}
+let tagTick = 0;
+function updateTags() {
+  if (!labels.length) return;
+  camera.updateMatrixWorld();
+  const W = innerWidth, H = innerHeight, check = (++tagTick % 6 === 0);
+  labels.forEach(L => {
+    const el = L._el; if (!el) return;
+    v3.set(L.x, L.y, L.z);
+    const d = camera.position.distanceTo(v3);
+    v3.project(camera);
+    if (check) L._seen = visibleFrom(L);
+    const vis = v3.z < 1 && Math.abs(v3.x) < 1.05 && Math.abs(v3.y) < 1.05 && d < 7 && d > 0.35 && L._seen !== false;
+    if (!vis) { el.style.display = 'none'; return; }
+    el.style.display = '';
+    const sc = Math.max(.55, Math.min(1.1, 2.2 / d));
+    el.style.transform = 'translate(' + ((v3.x * .5 + .5) * W) + 'px,' + ((-v3.y * .5 + .5) * H) + 'px) translate(-50%,-100%) scale(' + sc + ')';
+    el.style.zIndex = String(1000 - Math.round(d * 10));
+  });
+}
+function showInfo(L) {
+  $('infoTitle').textContent = L.name;
+  const dist = Math.hypot(L.x - camera.position.x, L.z - camera.position.z);
+  $('infoText').textContent = (L.info ? L.info + ' · ' : '') + dist.toFixed(1) + ' m from you · ' + L.y.toFixed(1) + ' m above the floor';
+  $('infoGo').onclick = () => { $('infoCard').classList.add('hidden'); walkTo(L); };
+  $('infoDel').classList.toggle('hidden', !EDIT);
+  $('infoDel').onclick = () => { labels = labels.filter(x => x !== L); saveLocal(); buildTags(); renderFind(); $('infoCard').classList.add('hidden'); };
+  $('infoCard').classList.remove('hidden');
+}
+$('closeInfo').onclick = () => $('infoCard').classList.add('hidden');
+
+/* ---------- find ---------- */
+function renderFind() {
+  const q = ($('findInput').value || '').trim().toLowerCase();
+  const list = $('findList'); list.innerHTML = '';
+  const hits = labels.filter(L => !q || (L.name + ' ' + (L.info || '')).toLowerCase().includes(q));
+  labels.forEach(L => L._el && L._el.classList.toggle('hit', !!q && hits.includes(L)));
+  if (!labels.length) {
+    list.innerHTML = '<div class="find-empty">' + (EDIT ? 'No labels yet. Look at an object and press "Add label where I look".' : 'No labels in this room yet.') + '</div>';
+    return;
+  }
+  if (!hits.length) { list.innerHTML = '<div class="find-empty">Nothing called "' + esc(q) + '" here.</div>'; return; }
+  hits.forEach(L => {
+    const b = document.createElement('button'); b.className = 'find-item';
+    b.innerHTML = '<i class="ti ' + iconFor(L.name) + '"></i><div><b>' + esc(L.name) + '</b><small>' + esc(L.info || 'Walk there') + '</small></div>';
+    b.onclick = () => { closeFind(); walkTo(L); };
+    list.appendChild(b);
+  });
+}
+function openFind() { stopAuto(); $('findBox').classList.remove('hidden'); $('btnFind').classList.add('on'); renderFind(); setTimeout(() => { try { $('findInput').focus(); } catch (e) {} }, 50); }
+function closeFind() { $('findBox').classList.add('hidden'); $('btnFind').classList.remove('on'); labels.forEach(L => L._el && L._el.classList.remove('hit')); }
+$('btnFind').onclick = () => $('findBox').classList.contains('hidden') ? openFind() : closeFind();
+$('closeFind').onclick = closeFind;
+$('findInput').addEventListener('input', renderFind);
+$('findInput').addEventListener('keydown', e => {
+  e.stopPropagation();
+  if (e.key === 'Enter') { const first = $('findList').querySelector('.find-item'); if (first) first.click(); }
+  if (e.key === 'Escape') closeFind();
+});
+
+// walk to a spot about 1.3 m in front of the object, facing it
+function walkTo(L) {
+  stopAuto();
+  let best = null;
+  const base = Math.atan2(camera.position.x - L.x, camera.position.z - L.z);
+  for (const r of [1.3, 1.0, 1.7, 0.8]) {
+    for (let k = 0; k < 16 && !best; k++) {
+      const a = base + (k % 2 ? 1 : -1) * Math.ceil(k / 2) * Math.PI / 8;
+      const x = L.x + Math.sin(a) * r, z = L.z + Math.cos(a) * r;
+      if (!blockedHere(x, z)) best = [x, z];
+    }
+    if (best) break;
+  }
+  if (!best) best = [L.x + Math.sin(base) * 1.3, L.z + Math.cos(base) * 1.3];
+  const p1 = new THREE.Vector3(best[0], EYE, best[1]);
+  const y1 = Math.atan2(-(L.x - p1.x), -(L.z - p1.z));
+  const pi1 = Math.max(-0.9, Math.min(0.5, Math.atan2(L.y - EYE, Math.hypot(L.x - p1.x, L.z - p1.z))));
+  const d = camera.position.distanceTo(p1);
+  auto = { type: 'walk', t: 0, dur: Math.max(1, Math.min(4, d / 1.3)), p0: camera.position.clone(), p1, y0: yaw, y1, pi0: pitch, pi1, label: L };
+}
+function blockedHere(x, z) { return (typeof blockedAt === 'function') ? blockedAt(x, z) : false; }
+
+/* ---------- edit mode: add labels ---------- */
+$('editRow').classList.toggle('hidden', !EDIT);
+function saveLocal() { store.set('ns-labels', JSON.stringify(labels.map(({ name, info, x, y, z }) => ({ name, info, x, y, z })))); }
+$('btnAddLabel').onclick = () => {
+  closeFind();
+  $('crosshair').classList.remove('hidden'); $('labelForm').classList.remove('hidden');
+  $('lfName').value = ''; $('lfInfo').value = '';
+  toast('Aim the blue circle at the object, then type a name and save.', 5000);
+  setTimeout(() => { try { $('lfName').focus(); } catch (e) {} }, 50);
+};
+function closeForm() { $('crosshair').classList.add('hidden'); $('labelForm').classList.add('hidden'); }
+$('lfCancel').onclick = closeForm;
+$('lfSave').onclick = () => {
+  const name = $('lfName').value.trim(); if (!name) { toast('Type a name first.'); return; }
+  const p = aimPoint();
+  labels.push({ name, info: $('lfInfo').value.trim(), x: +p.x.toFixed(2), y: +Math.min(p.y + 0.15, 2.4).toFixed(2), z: +p.z.toFixed(2) });
+  saveLocal(); buildTags(); renderFind(); closeForm();
+  toast('Label "' + name + '" added. ' + labels.length + ' labels so far.');
+};
+['lfName', 'lfInfo'].forEach(id => $(id).addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter') $('lfSave').click(); if (e.key === 'Escape') closeForm(); }));
+$('btnSaveLabels').onclick = () => {
+  const data = JSON.stringify(labels.map(({ name, info, x, y, z }) => ({ name, info, x, y, z })), null, 2);
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([data], { type: 'application/json' }));
+  a.download = 'labels.json'; document.body.appendChild(a); a.click(); a.remove();
+  toast('Saved labels.json. Put it next to index.html and upload the site again.', 6000);
+};
+
+/* ---------- real vs 3D ---------- */
+let cmpIdx = 0;
+function views() { return (room && room.views) || []; }
+function layoutCompare() {
+  const V = views()[cmpIdx]; if (!V) return;
+  const W = innerWidth, H = innerHeight, A = V.aspect || 16 / 9;
+  let w, h; if (W / H > A) { h = H; w = H * A; } else { w = W; h = W / A; }
+  const left = (W - w) / 2, top = (H - h) / 2;
+  const img = $('cmpImg');
+  Object.assign(img.style, { left: left + 'px', top: top + 'px', width: w + 'px', height: h + 'px' });
+  const half = Math.tan(V.fov * Math.PI / 360) * (H / h);
+  camera.fov = 2 * Math.atan(half) * 180 / Math.PI; camera.updateProjectionMatrix();
+  const s = +$('cmpSlider').value;
+  img.style.clipPath = 'inset(0 ' + (100 - s) + '% 0 0)';
+  Object.assign($('cmpEdge').style, { left: (left + w * s / 100) + 'px', top: top + 'px', height: h + 'px' });
+  const ty = Math.max(top + 12, 76);
+  $('cmpL').style.left = (left + 12) + 'px'; $('cmpL').style.top = ty + 'px';
+  $('cmpR').style.left = 'auto'; $('cmpR').style.right = (W - left - w + 12) + 'px'; $('cmpR').style.top = ty + 'px';
+}
+function showView(i) {
+  const list = views(); if (!list.length) return;
+  cmpIdx = (i + list.length) % list.length;
+  const V = list[cmpIdx];
+  $('cmpImg').src = V.img;
+  $('cmpCount').textContent = (cmpIdx + 1) + '/' + list.length;
+  camera.position.set(V.p[0], V.p[1], V.p[2]); yaw = V.yaw; pitch = V.pitch;
+  layoutCompare();
+}
+function openCompare() {
+  if (!views().length) { toast('Real-vs-3D photos are added when the room is built with its frames zip.', 5000); return; }
+  stopAuto(); closeFind();
+  auto = { type: 'compare', back: { p: camera.position.clone(), yaw, pitch } };
+  document.body.classList.add('comparing');
+  $('cmp').classList.remove('hidden'); $('cmpBar').classList.remove('hidden'); $('btnCompare').classList.add('on');
+  showView(cmpIdx);
+  toast('Drag the slider: left = real video frame, right = our 3D room, same camera position.', 5000);
+}
+function closeCompare() {
+  if (!auto || auto.type !== 'compare') return;
+  const b = auto.back; auto = null;
+  camera.position.copy(b.p); yaw = b.yaw; pitch = b.pitch;
+  camera.fov = 70; camera.updateProjectionMatrix();
+  document.body.classList.remove('comparing');
+  $('cmp').classList.add('hidden'); $('cmpBar').classList.add('hidden'); $('btnCompare').classList.remove('on');
+}
+$('btnCompare').onclick = () => (auto && auto.type === 'compare') ? closeCompare() : openCompare();
+$('cmpClose').onclick = closeCompare;
+$('cmpPrev').onclick = () => showView(cmpIdx - 1);
+$('cmpNext').onclick = () => showView(cmpIdx + 1);
+$('cmpSlider').addEventListener('input', layoutCompare);
+$('cmpSlider').addEventListener('pointerdown', e => e.stopPropagation());
+addEventListener('resize', () => { if (auto && auto.type === 'compare') layoutCompare(); });
+
+/* ---------- tour: replay the phone's filming path ---------- */
+function startTour() {
+  const P = room && room.path;
+  if (!P || P.length < 2) { toast('No filming path for this room.'); return; }
+  stopAuto(); closeFind();
+  const cum = [0]; for (let i = 1; i < P.length; i++) cum.push(cum[i - 1] + Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]));
+  camera.position.set(P[0][0], EYE, P[0][1]); yaw = P[0][2]; pitch = 0;
+  auto = { type: 'tour', i: 0, s: 0, cum };
+  document.body.classList.add('touring'); $('btnTour').classList.add('on');
+  toast('Replaying the route the phone took while filming. Move or drag to stop.', 4500);
+}
+$('btnTour').onclick = () => (auto && auto.type === 'tour') ? stopAuto() : startTour();
+
+/* ---------- dollhouse ---------- */
+let doll = null, dollLoaded = false, dollDist = 9;
+async function openDoll() {
+  if (!room || !room.dollhouse) { toast('No dollhouse view for this room yet.'); return; }
+  stopAuto(); closeFind();
+  if (!doll) {
+    toast('Loading dollhouse view…', 20000);
+    doll = new GaussianSplats3D.DropInViewer({ gpuAcceleratedSort: false, sharedMemoryForWorkers: false });
+    try {
+      await doll.addSplatScene(room.dollhouse, { format: formatFor(room.dollhouse), showLoadingUI: false,
+        onProgress: p => toast('Loading dollhouse view… ' + Math.round(p || 0) + '%', 20000) });
+      dollLoaded = true; toast('Drag to spin the room. Scroll or pinch to zoom.', 4000);
+    } catch (e) { console.error(e); doll = null; toast('Could not load the dollhouse view.'); return; }
+  }
+  const m = room.map || { size: 8 };
+  dollDist = m.size * 1.15;
+  if (splat) scene.remove(splat);
+  scene.add(doll);
+  document.body.classList.add('doll'); $('btnDoll').classList.add('on');
+  const to = { yaw: yaw, pitch: -0.95 };
+  auto = { type: 'doll', t: 0, back: { p: camera.position.clone(), yaw, pitch }, from: { p: camera.position.clone(), yaw, pitch }, to };
+}
+function dollPose(y, p, dist) {
+  const m = (room && room.map) || { centerX: 0, centerZ: 0 };
+  const c = new THREE.Vector3(m.centerX || 0, 0.9, m.centerZ || 0);
+  const f = new THREE.Vector3(-Math.sin(y) * Math.cos(p), Math.sin(p), -Math.cos(y) * Math.cos(p));
+  return c.addScaledVector(f, -dist);
+}
+function closeDoll() {
+  if (!auto || auto.type !== 'doll') return;
+  const b = auto.back;
+  auto = { type: 'walk', t: 0, dur: 1.2, p0: camera.position.clone(), p1: b.p, y0: yaw, y1: b.yaw, pi0: pitch, pi1: b.pitch, label: null,
+           done: () => { if (doll) scene.remove(doll); if (splat) scene.add(splat); } };
+  // swap back to the full room as soon as we are inside again
+  setTimeout(() => { if (doll) scene.remove(doll); if (splat && !scene.children.includes(splat)) scene.add(splat); }, 900);
+  document.body.classList.remove('doll'); $('btnDoll').classList.remove('on');
+}
+$('btnDoll').onclick = () => (auto && auto.type === 'doll') ? closeDoll() : openDoll();
+addEventListener('wheel', e => { if (auto && auto.type === 'doll') { dollDist = Math.max(3, Math.min(25, dollDist * (e.deltaY > 0 ? 1.08 : 0.93))); } }, { passive: true });
+let pinch = null;
+addEventListener('touchmove', e => {
+  if (!(auto && auto.type === 'doll') || e.touches.length !== 2) { pinch = null; return; }
+  const d = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
+  if (pinch) dollDist = Math.max(3, Math.min(25, dollDist * pinch / d));
+  pinch = d;
+}, { passive: true });
+
+/* ---------- report card ---------- */
+function openReport() {
+  const R = room && room.report;
+  const box = $('reportBody');
+  if (!R) { box.innerHTML = '<p>No report for this room yet.</p>'; }
+  else {
+    box.innerHTML = '<div class="grade"><div class="g">' + esc(R.grade) + '</div><div><b>' + R.score + ' / 100</b><small>Capture quality score (how well the room was filmed, not a 3D accuracy measure)</small></div></div>' +
+      R.items.map(it => '<div class="rc-item ' + (it.ok ? 'ok' : 'warn') + '"><i class="ti ' + (it.ok ? 'ti-circle-check' : 'ti-alert-triangle') + '"></i><div><b>' + esc(it.name) + ': ' + esc(it.value) + '</b><small>' + esc(it.tip) + '</small></div></div>').join('');
+  }
+  $('report').classList.remove('hidden');
+}
+$('btnReport').onclick = openReport;
+$('closeReport').onclick = () => $('report').classList.add('hidden');
+$('report').addEventListener('click', e => { if (e.target.id === 'report') $('report').classList.add('hidden'); });
+
+/* ---------- minimap extras: coverage, filming path, label pins ---------- */
+$('chipPath').onclick = () => { mapMode.path = !mapMode.path; $('chipPath').classList.toggle('on', mapMode.path); };
+$('chipCov').onclick = () => {
+  mapMode.coverage = !mapMode.coverage; $('chipCov').classList.toggle('on', mapMode.coverage);
+  $('covLegend').classList.toggle('hidden', !mapMode.coverage);
+  if (mapMode.coverage && !covImg) toast('No coverage map for this room.');
+};
+function drawExtras() {
+  if (mapMode.coverage && covImg) { mctx.globalAlpha = 0.85; mctx.drawImage(covImg, 0, 0, mapCanvas.width, mapCanvas.width); mctx.globalAlpha = 1; }
+  const P = room && room.path;
+  if (mapMode.path && P && P.length > 1) {
+    mctx.save(); mctx.setLineDash([7, 7]); mctx.strokeStyle = 'rgba(59,167,255,0.85)'; mctx.lineWidth = 3;
+    mctx.beginPath(); P.forEach((p, i) => { const [u, v] = worldToMap(p[0], p[1]); i ? mctx.lineTo(u, v) : mctx.moveTo(u, v); }); mctx.stroke();
+    mctx.restore();
+  }
+  labels.forEach(L => {
+    const [u, v] = worldToMap(L.x, L.z);
+    mctx.fillStyle = '#7df0b5'; mctx.strokeStyle = '#08262b'; mctx.lineWidth = 3;
+    mctx.beginPath(); mctx.arc(u, v, 7, 0, Math.PI * 2); mctx.fill(); mctx.stroke();
+  });
+}
+
+/* ---------- the camera driver, called every frame from the main loop ---------- */
+function stopAuto() {
+  if (!auto) return;
+  if (auto.type === 'compare') { closeCompare(); return; }
+  if (auto.type === 'doll') { closeDoll(); return; }
+  auto = null; document.body.classList.remove('touring'); $('btnTour').classList.remove('on');
+}
+function stepAuto(dt, userMoving) {
+  if (!auto) return false;
+  if (auto.type === 'compare') {
+    const V = views()[cmpIdx];
+    if (V) { camera.position.set(V.p[0], V.p[1], V.p[2]); yaw = V.yaw; pitch = V.pitch; }
+    return true;
+  }
+  if (auto.type === 'doll') {
+    if (auto.t < 1) {
+      auto.t = Math.min(1, auto.t + dt / 1.4); const e = ease(auto.t);
+      yaw = auto.from.yaw + angDiff(auto.to.yaw, auto.from.yaw) * e;
+      pitch = auto.from.pitch + (auto.to.pitch - auto.from.pitch) * e;
+      camera.position.lerpVectors(auto.from.p, dollPose(yaw, pitch, dollDist), e);
+    } else {
+      pitch = Math.max(-1.45, Math.min(-0.35, pitch));
+      camera.position.copy(dollPose(yaw, pitch, dollDist));
+    }
+    return true;
+  }
+  if (userMoving) { stopAuto(); return false; }
+  if (auto.type === 'walk') {
+    auto.t = Math.min(1, auto.t + dt / auto.dur); const e = ease(auto.t);
+    camera.position.lerpVectors(auto.p0, auto.p1, e);
+    yaw = auto.y0 + angDiff(auto.y1, auto.y0) * e; pitch = auto.pi0 + (auto.pi1 - auto.pi0) * e;
+    if (auto.t >= 1) { const L = auto.label, done = auto.done; auto = null; if (done) done(); if (L) showInfo(L); }
+    return true;
+  }
+  if (auto.type === 'tour') {
+    const P = room.path; auto.s += dt * 0.55;
+    while (auto.i < P.length - 2 && auto.s > auto.cum[auto.i + 1]) auto.i++;
+    if (auto.s >= auto.cum[P.length - 1]) { stopAuto(); toast('Tour finished.'); return false; }
+    const a = P[auto.i], b = P[auto.i + 1], seg = auto.cum[auto.i + 1] - auto.cum[auto.i];
+    const t = seg > 0 ? Math.min(1, (auto.s - auto.cum[auto.i]) / seg) : 0;
+    camera.position.x = a[0] + (b[0] - a[0]) * t; camera.position.z = a[1] + (b[1] - a[1]) * t;
+    camera.position.y += (EYE - camera.position.y) * Math.min(1, dt * 2);
+    const ty = a[2] + angDiff(b[2], a[2]) * t;
+    yaw += angDiff(ty, yaw) * Math.min(1, dt * 1.6); pitch += (0 - pitch) * Math.min(1, dt * 2);
+    return true;
+  }
+  return false;
+}
+canvas.addEventListener('pointerdown', () => { if (auto && (auto.type === 'walk' || auto.type === 'tour') && !auto.done) stopAuto(); });
+
+/* ---------- keyboard shortcuts for the new features ---------- */
+addEventListener('keydown', e => {
+  if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
+  if (e.code === 'KeyF') { e.preventDefault(); openFind(); }
+  if (e.code === 'KeyC') $('btnCompare').click();
+  if (e.code === 'KeyT') $('btnTour').click();
+  if (e.code === 'KeyO') $('btnDoll').click();
+  if (e.code === 'KeyL' && EDIT) $('btnAddLabel').click();
+  if (e.code === 'Escape') { closeCompare(); closeDoll(); closeFind(); closeForm(); $('infoCard').classList.add('hidden'); $('report').classList.add('hidden'); if (auto && auto.type === 'tour') stopAuto(); }
+});
+
+function roomExtras(r) {
+  stopAuto(); doll = null; dollLoaded = false;
+  buildSolid(r);
+  covImg = null;
+  if (r.coverage) { const im = new Image(); im.onload = () => { covImg = im; }; im.src = r.coverage; }
+  $('btnCompare').style.opacity = (r.views && r.views.length) ? '' : '.55';
+  $('btnDoll').style.opacity = r.dollhouse ? '' : '.55';
+  loadLabels(r);
+  if (r.dims) { $('roomName').textContent = r.name + ' · ' + r.dims.w.toFixed(1) + ' × ' + r.dims.d.toFixed(1) + ' m, ' + r.dims.h.toFixed(1) + ' m high'; }
+  setTimeout(() => setLight('torch', true), 0);   // always opens with the flashlight
+  if (EDIT) toast('Edit mode: open Find (F) and use "Add label where I look".', 6000);
+}
+
+/* ---------- lighting: flashlight (default), dim room + flashlight, lights on ---------- */
+let lightMode = 'torch';
+const LIGHT_DARK = { torch: 0.9, dim: 0.6 };
+function setLight(mode, quiet) {
+  lightMode = mode;
+  const on = mode !== 'lights';
+  $('torch').classList.toggle('hidden', !on);
+  if (on) $('torch').style.setProperty('--dk', LIGHT_DARK[mode]);
+  document.querySelectorAll('#lightPanel .lt').forEach(b => b.classList.toggle('on', b.dataset.mode === mode));
+  store.set('ns-light', mode);
+  if (!quiet) toast(mode === 'torch' ? 'Flashlight: only the beam lights the room.' : mode === 'dim' ? 'Dim room: flashlight plus a little light everywhere.' : 'Lights on: the whole room is lit.', 2600);
+}
+function setTorch(on, quiet) { setLight(on ? (store.get('ns-light') === 'dim' ? 'dim' : 'torch') : 'lights', quiet); }
+document.querySelectorAll('#lightPanel .lt').forEach(b => {
+  b.addEventListener('pointerdown', e => e.stopPropagation());
+  b.onclick = () => setLight(b.dataset.mode);
+});
+addEventListener('pointermove', e => {
+  if (lightMode === 'lights' || e.pointerType !== 'mouse' || !matchMedia('(pointer: fine)').matches || (!e.clientX && !e.clientY)) return;
+  if (e.target.closest && e.target.closest('.panel, #joy')) return;
+  $('torch').style.setProperty('--tx', e.clientX + 'px'); $('torch').style.setProperty('--ty', e.clientY + 'px');
+});
+addEventListener('keydown', e => {
+  if (e.target && e.target.tagName === 'INPUT') return;
+  if (e.code === 'KeyB') setLight(lightMode === 'torch' ? 'dim' : lightMode === 'dim' ? 'lights' : 'torch');
+});
+
+
+/* ---------- walls (collision) ---------- */
+let wallGrid = null;
+function buildGrid(r) {
+  wallGrid = null;
+  const c = r && r.collision; if (!c) return;
+  const g = new Uint8Array(c.w * c.h); let i = 0;
+  for (const run of c.rle.split(',')) { if (!run) continue; const v = run[0] === '1' ? 1 : 0, n = parseInt(run.slice(1), 10); g.fill(v, i, i + n); i += n; }
+  wallGrid = { c, g };
+}
+function blockedAt(x, z) {
+  if (!wallGrid) return false;
+  const { c, g } = wallGrid;
+  const j = Math.floor((x - c.x0) / c.res), i = Math.floor((z - c.z0) / c.res);
+  if (i < 0 || j < 0 || i >= c.h || j >= c.w) return true;
+  return g[i * c.w + j] === 1;
+}
+
+/* ---------- main loop ---------- */
+const clock = new THREE.Clock(), fwd = new THREE.Vector3(), right = new THREE.Vector3();
+let mapTick = 0;
+function tick() {
+  const dt = Math.min(clock.getDelta(), 0.1);
+  const run = (keys.ShiftLeft || keys.ShiftRight) ? 2 : 1;
+  const speed = 1.5 * speeds[speedIndex] * run;
+  let f = -joyY, s = joyX, up = 0;
+  if (keys.KeyW || keys.ArrowUp) f += 1;
+  if (keys.KeyS || keys.ArrowDown) f -= 1;
+  if (keys.KeyD || keys.ArrowRight) s += 1;
+  if (keys.KeyA || keys.ArrowLeft) s -= 1;
+  if (keys.KeyE) up += 1;
+  if (keys.KeyQ) up -= 1;
+  if (stepAuto(dt, f || s || up)) { f = 0; s = 0; up = 0; }
+  fwd.set(-Math.sin(yaw), 0, -Math.cos(yaw));
+  right.set(Math.cos(yaw), 0, -Math.sin(yaw));
+  const dx = (fwd.x * f + right.x * s) * speed * dt, dz = (fwd.z * f + right.z * s) * speed * dt;
+  const px = camera.position.x, pz = camera.position.z;
+  if (!blockedAt(px + dx, pz + dz)) { camera.position.x += dx; camera.position.z += dz; }
+  else if (!blockedAt(px + dx, pz)) { camera.position.x += dx; }
+  else if (!blockedAt(px, pz + dz)) { camera.position.z += dz; }
+  camera.position.y += up * speed * dt;
+  camera.rotation.set(pitch, yaw, 0);
+
+  const last = trail[trail.length - 1];
+  if (!last || Math.hypot(camera.position.x - last[0], camera.position.z - last[1]) > 0.15) {
+    trail.push([camera.position.x, camera.position.z]); if (trail.length > 600) trail.shift();
+  }
+  if (++mapTick % 3 === 0 && !$('map').classList.contains('hidden')) drawMap();
+
+  updateTags();
+  renderer.render(scene, camera);
+  requestAnimationFrame(tick);
+}
+tick();
+
+
+/* ---------- start: ?room=2 opens the second room ---------- */
+const startIndex = Math.max(0, Math.min(ROOMS.length - 1, (parseInt(new URLSearchParams(location.search).get('room'), 10) || 1) - 1));
+loadRoom(ROOMS[startIndex]);
+</script>
+</body>
+</html>

@@ -1,0 +1,506 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Namma Space Capture Coach</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.19.0/dist/tabler-icons.min.css">
+<style>
+  :root {
+    --teal-950: #061d21; --teal-900: #08262b; --teal-800: #0f3d44; --teal-700: #145058;
+    --green: #2bb673; --green-light: #7df0b5; --mint: #ddf3ea; --blue: #3ba7ff;
+    --yellow: #f2c94c; --red: #e5484d;
+    --text: #eaf7f1; --muted: #9cc9ba; --panel: rgba(15, 61, 68, 0.86); --line: rgba(43, 182, 115, 0.38);
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--teal-950); color: var(--text); font-family: Inter, system-ui, sans-serif; }
+  body {
+    min-height: 100vh;
+    background: radial-gradient(circle at 50% 0, rgba(15,61,68,.7), transparent 60%),
+      repeating-conic-gradient(var(--teal-900) 0 25%, var(--teal-950) 0 50%) 0 0 / 56px 56px;
+  }
+  .display { font-family: Anton, Impact, sans-serif; letter-spacing: .06em; text-transform: uppercase; }
+  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; box-shadow: 0 10px 30px rgba(0,0,0,.35); }
+  button { font: inherit; color: inherit; cursor: pointer; }
+  .hidden { display: none !important; }
+  .wrap { max-width: 980px; margin: 0 auto; padding: 16px; }
+  header { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
+  .brand { display: flex; align-items: center; gap: 10px; }
+  .mark { width: 38px; height: 38px; border-radius: 10px; background: var(--green); color: var(--teal-900); display: grid; place-items: center; font-size: 22px; }
+  .brand h1 { margin: 0; font-size: 22px; color: var(--mint); line-height: 1; }
+  .brand small { color: var(--muted); font-size: 12px; }
+  @media (max-width: 520px) { .hm { display: none; } }
+  .back { color: var(--green-light); text-decoration: none; font-size: 13px; display: inline-flex; gap: 6px; align-items: center; padding: 8px 12px; border: 1px solid var(--line); border-radius: 10px; }
+  .tabs { display: flex; gap: 6px; padding: 6px; overflow-x: auto; margin-bottom: 14px; }
+  .tab { flex: 1 0 auto; height: 42px; padding: 0 14px; border-radius: 10px; border: 0; background: rgba(255,255,255,.04); display: flex; align-items: center; gap: 7px; justify-content: center; font-weight: 500; font-size: 14px; white-space: nowrap; }
+  .tab.on { background: var(--green); color: var(--teal-900); }
+  .tab i { font-size: 19px; }
+  section { padding: 18px; margin-bottom: 14px; }
+  section h2 { margin: 0 0 6px; font-size: 24px; color: var(--mint); }
+  section p.lead { margin: 0 0 16px; color: var(--muted); font-size: 14px; line-height: 1.5; }
+  .primary { padding: 13px 22px; border-radius: 12px; border: 0; background: var(--green); color: var(--teal-900); font-weight: 600; display: inline-flex; align-items: center; gap: 8px; box-shadow: 0 4px 0 #17855a; font-size: 15px; }
+  .primary:active { transform: translateY(2px); box-shadow: 0 2px 0 #17855a; }
+  .ghost { padding: 10px 14px; border-radius: 10px; border: 1px solid var(--line); background: rgba(255,255,255,.04); display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 500; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  @media (max-width: 760px) { .grid2 { grid-template-columns: 1fr; } }
+  .steps { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+  .steps li { display: flex; gap: 12px; padding: 12px; border: 1px solid var(--line); border-radius: 12px; background: rgba(255,255,255,.03); }
+  .num { width: 30px; height: 30px; flex: none; border-radius: 50%; display: grid; place-items: center; font-weight: 700; color: var(--teal-900); }
+  .steps b { display: block; font-size: 14px; } .steps small { color: var(--muted); font-size: 12.5px; line-height: 1.45; }
+  svg text { font-family: Inter, sans-serif; }
+
+  /* ===== Filming screen ===== */
+  #cam { position: fixed; inset: 0; z-index: 40; background: #000; }
+  #cam video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  .hud { position: absolute; left: 0; right: 0; padding: max(12px, env(safe-area-inset-top)) 14px 12px; display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; pointer-events: none; }
+  .hud > * { pointer-events: auto; }
+  .stepcard { padding: 10px 14px; max-width: min(460px, 60vw); }
+  .stepcard .k { font-size: 11px; color: var(--green-light); letter-spacing: .08em; font-weight: 600; }
+  .stepcard .t { font-size: 17px; font-weight: 600; margin: 2px 0; }
+  .stepcard .d { font-size: 12.5px; color: var(--muted); line-height: 1.4; }
+  .stepbar { height: 5px; border-radius: 9px; background: rgba(255,255,255,.12); margin-top: 8px; overflow: hidden; }
+  .stepbar div { height: 100%; width: 0; background: var(--green); }
+  .rec { display: flex; align-items: center; gap: 8px; padding: 8px 12px; font-variant-numeric: tabular-nums; font-weight: 600; }
+  .dot { width: 12px; height: 12px; border-radius: 50%; background: var(--red); box-shadow: 0 0 0 4px rgba(229,72,77,.25); }
+  .msg { position: absolute; left: 50%; top: 52%; transform: translate(-50%, -50%); display: flex; flex-direction: column; align-items: center; gap: 4px; pointer-events: none; text-align: center; max-width: 80vw; transition: opacity .25s; }
+  .msg i { font-size: clamp(70px, 14vmin, 130px); line-height: 1; opacity: .55; filter: drop-shadow(0 4px 12px rgba(0,0,0,.5)); }
+  .msg span { font-size: clamp(16px, 3vw, 24px); font-weight: 700; padding: 6px 14px; border-radius: 12px; background: rgba(8,38,43,.45); backdrop-filter: blur(3px); text-shadow: 0 1px 4px rgba(0,0,0,.6); }
+  .msg.good { opacity: .55; } .msg.good i { color: var(--green-light); font-size: clamp(40px, 8vmin, 64px); }
+  .msg.warn i { color: var(--yellow); } .msg.bad i { color: #ff7a7e; }
+  .msg.anim i { animation: nudge 1s ease-in-out infinite; }
+  @keyframes nudge { 0%, 100% { transform: translate(0, 0); } 50% { transform: translate(var(--nx, 0), var(--ny, 0)); } }
+  .chips { position: absolute; left: 14px; bottom: max(14px, env(safe-area-inset-bottom)); display: flex; gap: 6px; flex-wrap: wrap; max-width: 62vw; }
+  .chip { display: flex; align-items: center; gap: 6px; padding: 7px 10px; font-size: 12.5px; font-weight: 600; border-radius: 99px; background: rgba(8,38,43,.82); border: 1.5px solid var(--line); }
+  .chip.good { border-color: var(--green); } .chip.warn { border-color: var(--yellow); } .chip.bad { border-color: var(--red); }
+  .chip i { font-size: 16px; }
+  .chip.good i { color: var(--green-light); } .chip.warn i { color: var(--yellow); } .chip.bad i { color: var(--red); }
+  .level { position: absolute; right: 18px; top: 50%; transform: translateY(-50%); width: 46px; height: 230px; border-radius: 99px; background: rgba(8,38,43,.75); border: 1.5px solid var(--line); }
+  .band { position: absolute; left: 4px; right: 4px; border-radius: 99px; background: rgba(43,182,115,.35); border: 1.5px solid var(--green); }
+  .ball { position: absolute; left: 50%; width: 22px; height: 22px; margin: -11px 0 0 -11px; border-radius: 50%; background: var(--mint); box-shadow: 0 0 10px rgba(0,0,0,.5); transition: top .12s linear; }
+  .level small { position: absolute; left: 50%; transform: translateX(-50%); font-size: 10px; color: var(--muted); white-space: nowrap; }
+  .camctl { position: absolute; right: 14px; bottom: max(14px, env(safe-area-inset-bottom)); display: flex; gap: 8px; }
+  .round { width: 64px; height: 64px; border-radius: 50%; border: 4px solid #fff; background: var(--red); display: grid; place-items: center; font-size: 26px; color: #fff; }
+  .round.small { width: 48px; height: 48px; border-width: 2px; background: rgba(8,38,43,.85); font-size: 20px; }
+  .rotate { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; background: rgba(6,29,33,.88); font-size: 18px; padding: 30px; }
+  .rotate i { font-size: 64px; color: var(--green-light); display: block; margin-bottom: 10px; }
+
+  /* results */
+  .score { display: flex; align-items: center; gap: 16px; padding: 14px; border-radius: 12px; background: rgba(43,182,115,.12); border: 1px solid var(--line); margin-bottom: 12px; }
+  .score .g { font-family: Anton, Impact, sans-serif; font-size: 48px; color: var(--green-light); width: 64px; text-align: center; line-height: 1; }
+  .score b { font-size: 18px; display: block; } .score small { color: var(--muted); }
+  .rows { display: grid; gap: 6px; font-size: 13.5px; }
+  .rows div { display: flex; justify-content: space-between; gap: 10px; padding: 8px 10px; border-radius: 9px; background: rgba(255,255,255,.04); }
+  .rows span:last-child { color: var(--mint); font-weight: 600; text-align: right; }
+  canvas.timeline { width: 100%; height: 70px; display: block; border-radius: 10px; background: rgba(0,0,0,.25); margin-top: 10px; }
+  .check { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line); background: rgba(255,255,255,.03); cursor: pointer; font-size: 14px; }
+  .check input { width: 20px; height: 20px; accent-color: var(--green); margin-top: 1px; flex: none; }
+  .check small { display: block; color: var(--muted); font-size: 12.5px; margin-top: 2px; }
+  .list { display: grid; gap: 8px; }
+  .drop { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; padding: 26px; border: 2px dashed var(--line); border-radius: 14px; color: var(--green-light); cursor: pointer; text-align: center; }
+  .drop i { font-size: 36px; }
+  .bar { height: 10px; border-radius: 99px; background: rgba(255,255,255,.08); overflow: hidden; margin-top: 12px; }
+  .bar div { height: 100%; width: 0; background: linear-gradient(90deg, var(--green), var(--blue)); }
+  .note { font-size: 12.5px; color: var(--muted); margin-top: 10px; line-height: 1.45; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <a class="brand" href="index.html" style="text-decoration:none">
+      <div class="mark"><i class="ti ti-box"></i></div>
+      <div><h1 class="display">Capture</h1><small>Film or upload a room video</small></div>
+    </a>
+    <div style="display:flex;gap:6px">
+      <a class="back" href="index.html"><i class="ti ti-home"></i> <span class="hm">Home</span></a>
+      <a class="back" href="room.html"><i class="ti ti-3d-cube-sphere"></i> <span class="hm">3D room</span></a>
+    </div>
+  </header>
+
+  <nav class="tabs panel">
+    <button class="tab on" data-tab="film"><i class="ti ti-camera"></i> Film</button>
+    <button class="tab" data-tab="check"><i class="ti ti-upload"></i> Upload</button>
+    <button class="tab" data-tab="path"><i class="ti ti-route"></i> Walking path</button>
+    <button class="tab" data-tab="list"><i class="ti ti-checklist"></i> Checklist</button>
+  </nav>
+
+  <!-- ===== FILM ===== -->
+  <div id="tab-film">
+    <section class="panel">
+      <h2 class="display">Film with live coaching</h2>
+      <p class="lead">Open this page on your phone. It records at the settings our pipeline needs (landscape, 1080p, 30 fps) and walks you through 5 short stages. While you film it warns you live if you are moving too fast, the room is too dark, the picture is blurry, or the phone is tilted the wrong way for the current stage.</p>
+      <div class="grid2">
+        <ol class="steps" id="stageList"></ol>
+        <div>
+          <div class="rows" style="margin-bottom:14px">
+            <div><span>Total time</span><span id="totalTime">about 4 min</span></div>
+            <div><span>Resolution asked for</span><span>1920 × 1080, 30 fps</span></div>
+            <div><span>Sensors used</span><span>Camera, tilt, motion</span></div>
+          </div>
+          <button class="primary" id="startFilm"><i class="ti ti-player-record"></i> Start filming</button>
+          <p class="note">Before you start: switch on every light, open the curtains (no direct sun), clear the floor, and put away or cover mirrors. The phone cannot measure its own height, so each stage tells you where to hold it and checks your tilt angle instead.</p>
+          <p class="note hidden" id="camErr"></p>
+        </div>
+      </div>
+    </section>
+    <section class="panel hidden" id="results">
+      <h2 class="display">Your capture</h2>
+      <div class="score"><div class="g" id="rGrade">A</div><div><b id="rScore"></b><small>Live capture score: share of the recording with good light, steady movement, sharp frames and the right tilt.</small></div></div>
+      <div class="rows" id="rRows"></div>
+      <canvas class="timeline" id="rTimeline" width="900" height="70"></canvas>
+      <p class="note">Green = good, yellow = small problem, red = blurry / dark / too fast.</p>
+      <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:12px">
+        <a class="primary" id="saveVid" download><i class="ti ti-download"></i> Save video</a>
+        <button class="ghost" id="again"><i class="ti ti-refresh"></i> Film again</button>
+        <a class="ghost" href="process.html" style="text-decoration:none"><i class="ti ti-arrow-right"></i> Next: processing</a>
+      </div>
+      <p class="note">Next: upload the saved video to Google Drive and run the Namma Space Colab notebook. It turns the video into the 3D room you can walk through.</p>
+    </section>
+  </div>
+
+  <!-- ===== RECOMMENDED WALKING PATH ===== -->
+  <div id="tab-path" class="hidden">
+    <section class="panel">
+      <h2 class="display">Recommended walking path</h2>
+      <p class="lead">Walk slowly around the room about 60 cm from the walls with the phone facing into the room. Do three loops at three heights, then sweep each corner and finish with a slow turn in the middle.</p>
+      <div class="grid2">
+        <svg viewBox="0 0 400 340" role="img" aria-label="Top-down walking path">
+          <rect x="30" y="30" width="340" height="280" rx="6" fill="#08262b" stroke="#7df0b5" stroke-width="3"/>
+          <rect x="40" y="200" width="110" height="100" rx="4" fill="#145058"/><text x="95" y="255" fill="#9cc9ba" font-size="12" text-anchor="middle">bed</text>
+          <rect x="270" y="40" width="90" height="50" rx="4" fill="#145058"/><text x="315" y="69" fill="#9cc9ba" font-size="12" text-anchor="middle">desk</text>
+          <rect x="300" y="300" width="50" height="10" fill="#f2c94c"/><text x="325" y="326" fill="#9cc9ba" font-size="11" text-anchor="middle">door</text>
+          <path id="loop" d="M80 80 H320 V260 H175 V180 H80 Z" fill="none" stroke="#3ba7ff" stroke-width="3" stroke-dasharray="8 7"/>
+          <g fill="none" stroke="#f2c94c" stroke-width="2.5">
+            <path d="M58 58 m-22 22 a30 30 0 0 1 22 -22"/><path d="M342 58 m-22 -22 a30 30 0 0 1 22 22"/>
+            <path d="M342 282 m22 -22 a30 30 0 0 1 -22 22"/><path d="M58 152 m-6 -26 a30 30 0 0 1 26 6"/>
+          </g>
+          <circle cx="245" cy="140" r="22" fill="none" stroke="#7df0b5" stroke-width="2.5" stroke-dasharray="4 4"/>
+          <text x="245" y="144" fill="#7df0b5" font-size="11" text-anchor="middle">360°</text>
+          <g>
+            <circle r="9" fill="#2bb673" stroke="#eaf7f1" stroke-width="2.5"/>
+            <path d="M0 -4 L14 -14 L14 6 Z" fill="#7df0b5" opacity=".7"/>
+            <animateMotion dur="14s" repeatCount="indefinite" rotate="auto"><mpath href="#loop"/></animateMotion>
+          </g>
+          <text x="200" y="22" fill="#ddf3ea" font-size="13" text-anchor="middle" font-weight="600">TOP VIEW</text>
+          <text x="200" y="335" fill="#9cc9ba" font-size="11" text-anchor="middle">blue = loop path · yellow = corner sweeps · green = turn in the middle</text>
+        </svg>
+        <svg viewBox="0 0 400 340" role="img" aria-label="Side view of the three heights">
+          <text x="200" y="22" fill="#ddf3ea" font-size="13" text-anchor="middle" font-weight="600">SIDE VIEW: THREE LOOPS</text>
+          <line x1="20" y1="300" x2="380" y2="300" stroke="#7df0b5" stroke-width="3"/>
+          <line x1="370" y1="40" x2="370" y2="300" stroke="#7df0b5" stroke-width="3"/>
+          <circle cx="90" cy="96" r="16" fill="#9cc9ba"/><rect x="76" y="114" width="28" height="110" rx="12" fill="#9cc9ba"/>
+          <rect x="80" y="224" width="9" height="76" fill="#9cc9ba"/><rect x="91" y="224" width="9" height="76" fill="#9cc9ba"/>
+          <g><rect x="122" y="60" width="26" height="16" rx="3" fill="#3ba7ff"/><path d="M148 68 L360 150" stroke="#3ba7ff" stroke-width="2" stroke-dasharray="6 5"/>
+             <text x="160" y="52" fill="#3ba7ff" font-size="12" font-weight="600">2. HIGH, tilt down 30°</text></g>
+          <g><rect x="122" y="140" width="26" height="16" rx="3" fill="#2bb673"/><path d="M148 148 L360 148" stroke="#2bb673" stroke-width="2" stroke-dasharray="6 5"/>
+             <text x="160" y="136" fill="#2bb673" font-size="12" font-weight="600">1. CHEST, level</text></g>
+          <g><rect x="122" y="200" width="26" height="16" rx="3" fill="#f2c94c"/><path d="M148 208 L360 120" stroke="#f2c94c" stroke-width="2" stroke-dasharray="6 5"/>
+             <text x="160" y="236" fill="#f2c94c" font-size="12" font-weight="600">3. WAIST, tilt up 20°</text></g>
+          <text x="200" y="325" fill="#9cc9ba" font-size="11" text-anchor="middle">Phone in landscape. Move as slowly as you can, turn gently.</text>
+        </svg>
+      </div>
+    </section>
+  </div>
+
+  <!-- ===== CHECKLIST ===== -->
+  <div id="tab-list" class="hidden">
+    <section class="panel">
+      <h2 class="display">Capture checklist (our SOP)</h2>
+      <p class="lead">Tick these off before and while you film. Your ticks are saved on this device.</p>
+      <div class="list" id="checklist"></div>
+    </section>
+  </div>
+
+  <!-- ===== CHECK A VIDEO ===== -->
+  <div id="tab-check" class="hidden">
+    <section class="panel">
+      <h2 class="display">Upload a video</h2>
+      <p class="lead">Already filmed? Pick the video and we score it right here in your browser (nothing is uploaded): resolution, blur, darkness and fast movement, and the frame rate to use for matching.</p>
+      <label class="drop"><i class="ti ti-movie"></i><b>Choose a video</b><small style="color:var(--muted)">Use the original file, not a WhatsApp copy</small><input type="file" id="vfile" accept="video/*" hidden></label>
+      <div class="bar hidden" id="vbar"><div id="vfill"></div></div>
+      <div id="vout" class="hidden" style="margin-top:14px">
+        <div class="score"><div class="g" id="vGrade"></div><div><b id="vScore"></b><small id="vSub"></small></div></div>
+        <div class="rows" id="vRows"></div>
+        <canvas class="timeline" id="vTimeline" width="900" height="70"></canvas>
+        <a class="primary" href="process.html" style="text-decoration:none;margin-top:12px"><i class="ti ti-arrow-right"></i> Next: processing</a>
+        <p class="note">Each bar is a moment in the video. Green = good, red = blurry, dark or too fast. Re-film the red stretches if there are many.</p>
+      </div>
+    </section>
+  </div>
+</div>
+
+<!-- ===== Camera screen ===== -->
+<div id="cam" class="hidden">
+  <video id="preview" playsinline muted autoplay></video>
+  <div class="hud" style="top:0">
+    <div class="stepcard panel">
+      <div class="k" id="stK">STAGE 1 OF 5</div>
+      <div class="t" id="stT"></div>
+      <div class="d" id="stD"></div>
+      <div class="stepbar"><div id="stBar"></div></div>
+    </div>
+    <div class="rec panel"><span class="dot"></span><span id="clock">0:00</span></div>
+  </div>
+  <div class="msg good" id="msg"><i class="ti ti-circle-check"></i><span>Looking good</span></div>
+  <div class="level" id="level"><div class="band" id="band"></div><div class="ball hidden" id="ball"></div><small style="top:-18px">up</small><small style="bottom:-18px">down</small></div>
+  <div class="chips">
+    <div class="chip" id="cLight"><i class="ti ti-sun"></i><span>Light</span></div>
+    <div class="chip" id="cSharp"><i class="ti ti-focus-2"></i><span>Sharp</span></div>
+    <div class="chip" id="cSpeed"><i class="ti ti-walk"></i><span>Speed</span></div>
+    <div class="chip" id="cTilt"><i class="ti ti-angle"></i><span>Tilt</span></div>
+    <div class="chip good" id="cSet"><i class="ti ti-video"></i><span>–</span></div>
+  </div>
+  <div class="camctl">
+    <button class="round small" id="nextStage" aria-label="Next stage"><i class="ti ti-player-skip-forward"></i></button>
+    <button class="round" id="stopFilm" aria-label="Stop"><i class="ti ti-player-stop-filled"></i></button>
+  </div>
+  <div class="rotate hidden" id="rotate"><div><i class="ti ti-device-mobile-rotated"></i>Turn your phone sideways (landscape).<br><small style="color:var(--muted)">Landscape sees more of the room in each frame.</small></div></div>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const store = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} } };
+
+/* ---------- tabs ---------- */
+function openTab(name) {
+  document.querySelectorAll('.tab').forEach(x => x.classList.toggle('on', x.dataset.tab === name));
+  ['film', 'path', 'list', 'check'].forEach(t => $('tab-' + t).classList.toggle('hidden', t !== name));
+}
+document.querySelectorAll('.tab').forEach(b => b.onclick = () => openTab(b.dataset.tab));
+if (location.hash === '#upload') openTab('check');
+
+/* ---------- the 5 filming stages ---------- */
+const STAGES = [
+  { t: 'Loop 1: chest height', d: 'Hold the phone at chest height, level. Walk slowly around the room about 60 cm from the walls, facing into the room.', sec: 60, tilt: [-12, 12], col: '#2bb673' },
+  { t: 'Loop 2: high, tilt down', d: 'Raise the phone above your head and tilt it down about 30°. Walk the same loop. This films the floor and tops of furniture.', sec: 50, tilt: [-50, -15], col: '#3ba7ff' },
+  { t: 'Loop 3: low, tilt up', d: 'Hold the phone at waist height and tilt it up about 20°. Walk the loop again. This films the ceiling and under shelves.', sec: 50, tilt: [8, 40], col: '#f2c94c' },
+  { t: 'Corners', d: 'Go to each corner, step back, and sweep slowly from one wall across the corner to the other wall.', sec: 45, tilt: [-20, 20], col: '#7df0b5' },
+  { t: 'Middle: slow turn', d: 'Stand in the middle of the room and turn a full circle very slowly at chest height.', sec: 25, tilt: [-12, 12], col: '#9cc9ba' }
+];
+$('stageList').innerHTML = STAGES.map((s, i) => '<li><span class="num" style="background:' + s.col + '">' + (i + 1) + '</span><div><b>' + s.t + ' · ' + s.sec + ' s</b><small>' + s.d + '</small></div></li>').join('');
+$('totalTime').textContent = 'about ' + Math.round(STAGES.reduce((a, s) => a + s.sec, 0) / 60) + ' min';
+
+/* ---------- checklist ---------- */
+const CHECK = [
+  ['All lights on, curtains open', 'Even light; no direct sun patches on the floor.'],
+  ['Phone lens cleaned', 'A smudge blurs every frame.'],
+  ['Landscape, 1080p, 30 fps', 'Not 4K / 60 fps: bigger files, no better result.'],
+  ['Focus and exposure locked', 'Long-press the screen in the camera app (AE/AF lock) so brightness does not flicker.'],
+  ['Mirrors covered, floor cleared', 'Mirrors and shiny surfaces create fake rooms.'],
+  ['Nobody walks through the shot', 'Moving people and pets leave ghosts.'],
+  ['Slow, steady, overlapping', 'Each new frame should share most of the view with the last one.'],
+  ['Three heights + corners + middle turn', 'The recommended walking path.'],
+  ['Send the original file', 'Google Drive or a cable. Never a normal WhatsApp video (it drops to 480p).']
+];
+let ticks = {}; try { ticks = JSON.parse(store.get('ns-check') || '{}'); } catch (e) {}
+$('checklist').innerHTML = CHECK.map((c, i) => '<label class="check"><input type="checkbox" data-i="' + i + '"' + (ticks[i] ? ' checked' : '') + '><div><b>' + c[0] + '</b><small>' + c[1] + '</small></div></label>').join('');
+$('checklist').addEventListener('change', e => { ticks[e.target.dataset.i] = e.target.checked; store.set('ns-check', JSON.stringify(ticks)); });
+
+/* ---------- image measurements (shared by live coach and video check) ---------- */
+const AW = 160, AH = 90;
+const work = document.createElement('canvas'); work.width = AW; work.height = AH;
+const wctx = work.getContext('2d', { willReadFrequently: true });
+let prevGray = null;
+function measure(src) {
+  wctx.drawImage(src, 0, 0, AW, AH);
+  const d = wctx.getImageData(0, 0, AW, AH).data;
+  const g = new Float32Array(AW * AH);
+  let sum = 0;
+  for (let i = 0, j = 0; i < d.length; i += 4, j++) { const v = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2]; g[j] = v; sum += v; }
+  let lsum = 0, lsq = 0, n = 0;
+  for (let y = 1; y < AH - 1; y++) for (let x = 1; x < AW - 1; x++) {
+    const i = y * AW + x, l = 4 * g[i] - g[i - 1] - g[i + 1] - g[i - AW] - g[i + AW];
+    lsum += l; lsq += l * l; n++;
+  }
+  const sharp = lsq / n - (lsum / n) ** 2;
+  let diff = 0;
+  if (prevGray) { for (let i = 0; i < g.length; i++) diff += Math.abs(g[i] - prevGray[i]); diff /= g.length; }
+  prevGray = g;
+  return { bright: sum / g.length, sharp, diff };
+}
+function median(a) { if (!a.length) return 0; const s = [...a].sort((x, y) => x - y); return s[Math.floor(s.length / 2)]; }
+
+/* ---------- live filming ---------- */
+let stream = null, rec = null, chunks = [], t0 = 0, stage = 0, stageT0 = 0, loopTimer = null;
+let tilt = null, landscape = true, gyro = 0, accel = 0;
+const sharpHist = [], log = [];
+function setChip(id, cls, label) { const c = $(id); c.className = 'chip ' + cls; c.querySelector('span').textContent = label; }
+function fmt(s) { s = Math.max(0, Math.floor(s)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); }
+
+function onOrient(e) {
+  if (e.beta == null || e.gamma == null) return;
+  const b = e.beta * Math.PI / 180, g = e.gamma * Math.PI / 180;
+  // rear camera looks along -z of the device: its angle above the horizon
+  tilt = Math.asin(Math.max(-1, Math.min(1, -Math.cos(b) * Math.cos(g)))) * 180 / Math.PI;
+}
+function onMotion(e) {
+  const r = e.rotationRate; if (r) gyro = gyro * 0.7 + 0.3 * Math.hypot(r.alpha || 0, r.beta || 0, r.gamma || 0);
+  const a = e.acceleration; if (a && a.x != null) accel = accel * 0.7 + 0.3 * Math.hypot(a.x, a.y, a.z);
+}
+
+async function startFilm() {
+  $('camErr').classList.add('hidden');
+  try {
+    if (typeof DeviceOrientationEvent !== 'undefined' && DeviceOrientationEvent.requestPermission) { try { await DeviceOrientationEvent.requestPermission(); } catch (e) {} }
+    if (typeof DeviceMotionEvent !== 'undefined' && DeviceMotionEvent.requestPermission) { try { await DeviceMotionEvent.requestPermission(); } catch (e) {} }
+    stream = await navigator.mediaDevices.getUserMedia({
+      audio: false,
+      video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1080 }, frameRate: { ideal: 30, max: 30 } }
+    });
+  } catch (err) {
+    $('camErr').textContent = 'Could not open the camera (' + (err.name || err) + '). Allow camera access, and open this page through the https Netlify link.';
+    $('camErr').classList.remove('hidden'); return;
+  }
+  const track = stream.getVideoTracks()[0];
+  try { const caps = track.getCapabilities ? track.getCapabilities() : {}; if (caps.focusMode && caps.focusMode.includes('continuous')) await track.applyConstraints({ advanced: [{ focusMode: 'continuous' }] }); } catch (e) {}
+  try { const st = track.getSettings(); setChip('cSet', (st.height >= 1080 || st.width >= 1080) ? 'good' : 'warn', (st.width || '?') + '×' + (st.height || '?') + ' · ' + Math.round(st.frameRate || 30) + ' fps'); } catch (e) {}
+  $('preview').srcObject = stream;
+  $('cam').classList.remove('hidden');
+  try { if (document.documentElement.requestFullscreen) await document.documentElement.requestFullscreen(); } catch (e) {}
+  try { if (screen.orientation && screen.orientation.lock) await screen.orientation.lock('landscape'); } catch (e) {}
+  addEventListener('deviceorientation', onOrient); addEventListener('devicemotion', onMotion);
+
+  const types = ['video/mp4;codecs=avc1', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm'];
+  const mime = types.find(t => window.MediaRecorder && MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(t)) || '';
+  chunks = [];
+  try { rec = new MediaRecorder(stream, mime ? { mimeType: mime, videoBitsPerSecond: 16000000 } : { videoBitsPerSecond: 16000000 }); }
+  catch (e) { rec = new MediaRecorder(stream); }
+  rec.ondataavailable = e => { if (e.data && e.data.size) chunks.push(e.data); };
+  rec.onstop = finish;
+  rec.start(1000);
+  t0 = performance.now(); stage = 0; stageT0 = t0; log.length = 0; sharpHist.length = 0; prevGray = null;
+  showStage();
+  loopTimer = setInterval(coach, 250);
+}
+function showStage() {
+  const s = STAGES[stage];
+  $('stK').textContent = 'STAGE ' + (stage + 1) + ' OF ' + STAGES.length; $('stT').textContent = s.t; $('stD').textContent = s.d;
+  $('stK').style.color = s.col;
+  // tilt band on the level: top = +60° (up), bottom = -60° (down)
+  const y = v => (1 - (v + 60) / 120) * 100;
+  $('band').style.top = y(s.tilt[1]) + '%'; $('band').style.height = (y(s.tilt[0]) - y(s.tilt[1])) + '%';
+}
+function coach() {
+  const now = performance.now(), el = (now - t0) / 1000, se = (now - stageT0) / 1000, s = STAGES[stage];
+  $('clock').textContent = fmt(el);
+  $('stBar').style.width = Math.min(100, se / s.sec * 100) + '%';
+  if (se >= s.sec && stage < STAGES.length - 1) { stage++; stageT0 = now; showStage(); if (navigator.vibrate) navigator.vibrate(200); }
+  landscape = innerWidth > innerHeight;
+  $('rotate').classList.toggle('hidden', landscape);
+
+  const v = $('preview'); if (!v.videoWidth) return;
+  const m = measure(v);
+  sharpHist.push(m.sharp); if (sharpHist.length > 40) sharpHist.shift();
+  const ref = median(sharpHist);
+  const dark = m.bright < 55, dim = m.bright < 80;
+  const blurry = sharpHist.length > 8 && m.sharp < 0.45 * ref;
+  const fast = gyro > 70 || accel > 2.6 || m.diff > 28;
+  const quick = gyro > 45 || accel > 1.6 || m.diff > 18;
+  let tiltState = 'good', tiltMsg = '';
+  if (tilt != null) {
+    $('ball').classList.remove('hidden');
+    $('ball').style.top = Math.max(0, Math.min(100, (1 - (tilt + 60) / 120) * 100)) + '%';
+    if (tilt > s.tilt[1] + 4) { tiltState = 'warn'; tiltMsg = 'Tilt the phone down a little'; }
+    else if (tilt < s.tilt[0] - 4) { tiltState = 'warn'; tiltMsg = 'Tilt the phone up a little'; }
+  }
+  setChip('cLight', dark ? 'bad' : dim ? 'warn' : 'good', dark ? 'Too dark' : dim ? 'Dim' : 'Light OK');
+  setChip('cSharp', blurry ? 'bad' : 'good', blurry ? 'Blurry' : 'Sharp');
+  setChip('cSpeed', fast ? 'bad' : quick ? 'warn' : 'good', fast ? 'Too fast' : quick ? 'Bit fast' : 'Steady');
+  setChip('cTilt', tilt == null ? 'warn' : tiltState, tilt == null ? 'No tilt sensor' : (tiltState === 'good' ? 'Tilt OK' : 'Adjust tilt'));
+  let text = 'Looking good, keep going', cls = 'good', icon = 'ti-circle-check', nx = '0', ny = '0';
+  if (!landscape) { text = 'Turn the phone sideways'; cls = 'bad'; icon = 'ti-device-mobile-rotated'; }
+  else if (dark) { text = 'Too dark: switch on more lights'; cls = 'bad'; icon = 'ti-bulb-off'; }
+  else if (fast) { text = gyro > 70 ? 'Turn slower' : 'Slow down'; cls = 'bad'; icon = gyro > 70 ? 'ti-rotate-clockwise-2' : 'ti-hand-stop'; }
+  else if (blurry) { text = 'Blurry: hold steadier'; cls = 'bad'; icon = 'ti-focus-2'; }
+  else if (tiltMsg) { const up = tiltMsg.includes('up'); text = tiltMsg; cls = 'warn'; icon = up ? 'ti-arrow-big-up' : 'ti-arrow-big-down'; ny = up ? '-16px' : '16px'; }
+  else if (quick) { text = 'A little slower'; cls = 'warn'; icon = 'ti-walk'; }
+  else if (dim) { text = 'A bit dim: more light helps'; cls = 'warn'; icon = 'ti-sun-low'; }
+  else if (stage === 3) { text = 'Sweep slowly across the corner'; cls = 'good'; icon = 'ti-arrows-horizontal'; nx = '16px'; }
+  else if (stage === 4) { text = 'Turn slowly on the spot'; cls = 'good'; icon = 'ti-rotate-360'; }
+  const M = $('msg'); M.className = 'msg ' + cls + ((nx !== '0' || ny !== '0') ? ' anim' : '');
+  M.style.setProperty('--nx', nx); M.style.setProperty('--ny', ny);
+  M.querySelector('i').className = 'ti ' + icon; M.querySelector('span').textContent = text;
+  log.push({ t: el, stage, bad: cls === 'bad', warn: cls === 'warn', dark, blurry, fast, tiltOff: tiltState !== 'good' });
+}
+function stopFilm() {
+  clearInterval(loopTimer);
+  removeEventListener('deviceorientation', onOrient); removeEventListener('devicemotion', onMotion);
+  try { if (rec && rec.state !== 'inactive') rec.stop(); } catch (e) { finish(); }
+  if (stream) stream.getTracks().forEach(t => t.stop());
+  try { if (document.fullscreenElement) document.exitFullscreen(); } catch (e) {}
+  $('cam').classList.add('hidden');
+}
+function grade(score) { return score >= 85 ? 'A' : score >= 70 ? 'B' : score >= 55 ? 'C' : 'D'; }
+function drawTimeline(cv, items) {
+  const c = cv.getContext('2d'), W = cv.width, H = cv.height; c.clearRect(0, 0, W, H);
+  if (!items.length) return;
+  const w = W / items.length;
+  items.forEach((it, i) => { c.fillStyle = it.bad ? '#e5484d' : it.warn ? '#f2c94c' : '#2bb673'; c.fillRect(i * w, 8, Math.max(1, w - 0.5), H - 16); });
+}
+function finish() {
+  const blob = new Blob(chunks, { type: (rec && rec.mimeType) || 'video/webm' });
+  const ext = (blob.type.includes('mp4') ? 'mp4' : 'webm');
+  const a = $('saveVid'); a.href = URL.createObjectURL(blob); a.download = 'namma_room_' + new Date().toISOString().slice(0, 16).replace(/[:T]/g, '-') + '.' + ext;
+  const n = Math.max(1, log.length), good = log.filter(l => !l.bad && !l.warn).length, bad = log.filter(l => l.bad).length;
+  const score = Math.round(100 * (good + 0.5 * (n - good - bad)) / n);
+  const dur = log.length ? log[log.length - 1].t : 0;
+  const pct = k => Math.round(100 * log.filter(l => l[k]).length / n) + '%';
+  $('rGrade').textContent = grade(score); $('rScore').textContent = score + ' / 100';
+  $('rRows').innerHTML = [
+    ['Length', fmt(dur) + ' (' + (stage + 1) + ' of ' + STAGES.length + ' stages)'],
+    ['Video size', (blob.size / 1e6).toFixed(0) + ' MB'],
+    ['Too dark', pct('dark')], ['Blurry', pct('blurry')], ['Too fast', pct('fast')], ['Wrong tilt', pct('tiltOff')],
+    ['Frame rate to use in Colab', dur >= 90 ? (220 / dur).toFixed(2) + ' fps (about 220 frames)' : 'Film at least 3 minutes for a full room']
+  ].map(r => '<div><span>' + r[0] + '</span><span>' + r[1] + '</span></div>').join('');
+  drawTimeline($('rTimeline'), log);
+  $('results').classList.remove('hidden');
+  $('results').scrollIntoView({ behavior: 'smooth' });
+}
+$('startFilm').onclick = startFilm;
+$('stopFilm').onclick = stopFilm;
+$('nextStage').onclick = () => { if (stage < STAGES.length - 1) { stage++; stageT0 = performance.now(); showStage(); } else stopFilm(); };
+$('again').onclick = () => { $('results').classList.add('hidden'); startFilm(); };
+
+/* ---------- check an existing video (all in the browser) ---------- */
+$('vfile').addEventListener('change', async e => {
+  const f = e.target.files[0]; if (!f) return;
+  const v = document.createElement('video'); v.muted = true; v.playsInline = true; v.preload = 'auto';
+  v.src = URL.createObjectURL(f);
+  $('vout').classList.add('hidden'); $('vbar').classList.remove('hidden'); $('vfill').style.width = '0%';
+  await new Promise((res, rej) => { v.onloadedmetadata = res; v.onerror = () => rej(new Error('cannot read')); }).catch(() => null);
+  if (!v.duration || !isFinite(v.duration)) { $('vbar').classList.add('hidden'); alertBox('This video format cannot be read by the browser. Use the Colab Capture Check instead.'); return; }
+  const dur = v.duration, N = Math.min(360, Math.max(30, Math.round(dur * 2)));
+  const out = []; prevGray = null;
+  for (let i = 0; i < N; i++) {
+    v.currentTime = (i + 0.5) * dur / N;
+    await new Promise(r => { const done = () => { v.removeEventListener('seeked', done); r(); }; v.addEventListener('seeked', done); setTimeout(done, 1500); });
+    out.push(measure(v));
+    $('vfill').style.width = ((i + 1) / N * 100) + '%';
+  }
+  const ms = median(out.map(o => o.sharp)), md = median(out.slice(1).map(o => o.diff));
+  const items = out.map((o, i) => {
+    const blurry = o.sharp < 0.5 * ms, dark = o.bright < 60, fast = i > 0 && o.diff > 2.5 * md + 4;
+    return { bad: blurry || dark || fast, warn: false, blurry, dark, fast };
+  });
+  const n = items.length, bad = items.filter(x => x.bad).length;
+  const score = Math.round(100 * (1 - bad / n));
+  const hiRes = Math.max(v.videoWidth, v.videoHeight) >= 1900;
+  const pct = k => Math.round(100 * items.filter(x => x[k]).length / n) + '%';
+  $('vGrade').textContent = grade(hiRes ? score : Math.min(score, 60));
+  $('vScore').textContent = score + '% of the video is usable';
+  $('vSub').textContent = score >= 85 ? 'Good to go: run the Colab notebook.' : score >= 70 ? 'Usable. Re-filming the red parts would help.' : 'Consider re-filming more slowly with more light.';
+  $('vRows').innerHTML = [
+    ['Resolution', v.videoWidth + ' × ' + v.videoHeight + (hiRes ? ' (good)' : ' (too low: use the original file)')],
+    ['Length', fmt(dur)], ['Blurry', pct('blurry')], ['Too dark', pct('dark')], ['Too fast', pct('fast')],
+    ['Frame rate to use in Colab', (220 / dur).toFixed(2) + ' fps (about 220 frames)']
+  ].map(r => '<div><span>' + r[0] + '</span><span>' + r[1] + '</span></div>').join('');
+  drawTimeline($('vTimeline'), items);
+  $('vbar').classList.add('hidden'); $('vout').classList.remove('hidden');
+  e.target.value = '';
+});
+function alertBox(t) { $('vout').classList.remove('hidden'); $('vRows').innerHTML = '<div><span>' + t + '</span><span></span></div>'; $('vGrade').textContent = '!'; $('vScore').textContent = 'Could not check'; $('vSub').textContent = ''; }
+</script>
+</body>
+</html>

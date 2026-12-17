@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Namma Space</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.19.0/dist/tabler-icons.min.css">
+<style>
+  :root {
+    --teal-950: #061d21; --teal-900: #08262b; --teal-800: #0f3d44; --teal-700: #145058;
+    --green: #2bb673; --green-light: #7df0b5; --mint: #ddf3ea; --blue: #3ba7ff; --yellow: #f2c94c;
+    --text: #eaf7f1; --muted: #9cc9ba; --panel: rgba(15, 61, 68, 0.86); --line: rgba(43, 182, 115, 0.38);
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; color: var(--text); font-family: Inter, system-ui, sans-serif; }
+  body {
+    background: var(--teal-950);
+    background-image: radial-gradient(circle at 50% 30%, rgba(20,80,88,.55), transparent 60%),
+      repeating-conic-gradient(var(--teal-900) 0 25%, var(--teal-950) 0 50%);
+    background-size: auto, 56px 56px;
+  }
+  a { color: inherit; }
+  .display { font-family: Anton, Impact, sans-serif; letter-spacing: .06em; text-transform: uppercase; }
+  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; box-shadow: 0 10px 30px rgba(0,0,0,.35); }
+
+  nav { position: sticky; top: 0; z-index: 10; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 20px;
+        background: rgba(6,29,33,.82); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); border-bottom: 1px solid rgba(43,182,115,.18); }
+  .brand { display: flex; align-items: center; gap: 10px; text-decoration: none; }
+  .mark { width: 34px; height: 34px; border-radius: 9px; background: var(--green); color: var(--teal-900); display: grid; place-items: center; font-size: 20px; }
+  .brand b { font-family: Anton, Impact, sans-serif; letter-spacing: .06em; font-size: 18px; color: var(--mint); font-weight: 400; }
+  .links { display: flex; gap: 4px; }
+  .links a { text-decoration: none; font-size: 13.5px; font-weight: 500; padding: 8px 12px; border-radius: 9px; color: var(--muted); display: inline-flex; gap: 6px; align-items: center; }
+  .links a:hover { color: var(--mint); background: rgba(43,182,115,.12); }
+  @media (max-width: 640px) { .links a span { display: none; } .links a { padding: 8px; font-size: 18px; } }
+
+  /* ===== Hero with graphics scattered all around ===== */
+  .hero { position: relative; min-height: calc(100vh - 59px); display: grid; place-items: center; padding: 40px 16px 70px; overflow: hidden; }
+  .center { position: relative; z-index: 2; text-align: center; max-width: 640px; }
+  .kicker { display: inline-flex; align-items: center; gap: 8px; font-size: 12px; letter-spacing: .12em; color: var(--green-light); border: 1px solid var(--line); border-radius: 99px; padding: 6px 12px; background: rgba(8,38,43,.7); }
+  h1 { margin: 18px 0 6px; font-size: clamp(56px, 13vw, 128px); line-height: .92; color: var(--green); }
+  h1 span { color: var(--mint); display: block; }
+  .tag { font-size: clamp(16px, 2.4vw, 20px); color: var(--mint); margin: 16px auto 28px; max-width: 520px; line-height: 1.45; }
+  .ctas { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  @media (max-width: 640px) { .ctas { grid-template-columns: 1fr; } }
+  .cta { text-decoration: none; padding: 16px 14px; border-radius: 14px; border: 1px solid var(--line); background: rgba(8,38,43,.82); display: flex; flex-direction: column; align-items: center; gap: 6px; transition: transform .15s, border-color .15s, background .15s; }
+  .cta i { font-size: 28px; color: var(--green-light); }
+  .cta b { font-size: 15px; } .cta small { color: var(--muted); font-size: 12px; }
+  .cta:hover { transform: translateY(-3px); border-color: var(--green); }
+  .cta.main { background: var(--green); border-color: var(--green); color: var(--teal-900); box-shadow: 0 5px 0 #17855a; }
+  .cta.main i, .cta.main small { color: var(--teal-900); }
+
+  .g { position: absolute; z-index: 1; pointer-events: none; opacity: .8; }
+  .g svg { width: 100%; height: auto; display: block; overflow: visible; }
+  .g small { display: block; text-align: center; font-size: 10.5px; letter-spacing: .1em; color: var(--muted); margin-top: 4px; font-family: Anton, Impact, sans-serif; }
+  @media (prefers-reduced-motion: no-preference) {
+    .g { animation: bob 7s ease-in-out infinite; }
+    .g:nth-child(2n) { animation-duration: 8.5s; animation-delay: -2s; }
+    .g:nth-child(3n) { animation-duration: 6s; animation-delay: -4s; }
+    .tw { animation: tw 2.4s ease-in-out infinite; } .tw:nth-child(2n) { animation-delay: .8s; }
+    .dash { animation: dash 2.5s linear infinite; }
+  }
+  @keyframes bob { 0%, 100% { transform: translateY(0) rotate(var(--r, 0deg)); } 50% { transform: translateY(-12px) rotate(var(--r, 0deg)); } }
+  @keyframes tw { 0%, 100% { opacity: 1; } 50% { opacity: .25; } }
+  @keyframes dash { to { stroke-dashoffset: -20; } }
+  @media (max-width: 900px) { .g.hide-m { display: none; } .g { opacity: .45; } }
+  @media (max-width: 640px) { .g:not(.keep-m) { display: none; } .g.keep-m { opacity: .3; top: 2% !important; width: 64px !important; } .g small { display: none; } }
+
+  /* ===== How it works ===== */
+  .how { max-width: 1080px; margin: 0 auto; padding: 10px 16px 60px; }
+  .how h2 { font-size: 30px; color: var(--mint); margin: 0 0 6px; text-align: center; }
+  .how p.sub { color: var(--muted); text-align: center; margin: 0 0 22px; font-size: 14px; }
+  .steps { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; counter-reset: s; }
+  @media (max-width: 900px) { .steps { grid-template-columns: 1fr 1fr; } }
+  @media (max-width: 520px) { .steps { grid-template-columns: 1fr; } }
+  .step { text-decoration: none; padding: 16px; display: flex; flex-direction: column; gap: 8px; position: relative; transition: border-color .15s; }
+  .step:hover { border-color: var(--green); }
+  .step .n { position: absolute; top: 12px; right: 14px; font-family: Anton, Impact, sans-serif; font-size: 26px; color: rgba(125,240,181,.25); }
+  .step i { font-size: 30px; color: var(--green-light); }
+  .step b { font-size: 15px; } .step small { color: var(--muted); font-size: 12.5px; line-height: 1.45; }
+  footer { text-align: center; color: var(--muted); font-size: 12.5px; padding: 0 16px 30px; }
+</style>
+</head>
+<body>
+<nav>
+  <a class="brand" href="index.html"><span class="mark"><i class="ti ti-box"></i></span><b>NAMMA SPACE</b></a>
+  <div class="links">
+    <a href="capture.html"><i class="ti ti-video"></i><span>Capture</span></a>
+    <a href="process.html"><i class="ti ti-cpu"></i><span>Processing</span></a>
+    <a href="plan.html"><i class="ti ti-layout-board"></i><span>Floor plan</span></a>
+    <a href="room.html"><i class="ti ti-3d-cube-sphere"></i><span>3D room</span></a>
+  </div>
+</nav>
+
+<header class="hero">
+  <!-- small graphics spread around the page -->
+  <div class="g keep-m" style="left:6%; top:9%; width:96px; --r:-8deg">
+    <svg viewBox="0 0 80 120"><rect x="6" y="4" width="68" height="112" rx="12" fill="#08262b" stroke="#ddf3ea" stroke-width="3"/><rect x="14" y="16" width="52" height="84" rx="4" fill="#0f3d44"/><circle cx="40" cy="58" r="10" fill="#e5484d" class="tw"/></svg><small>FILM</small>
+  </div>
+  <div class="g hide-m" style="left:20%; top:55%; width:120px">
+    <svg viewBox="0 0 120 80"><g fill="none" stroke="#7df0b5" stroke-width="2"><path d="M60 8 L108 30 L60 52 L12 30 Z" fill="#0f3d44"/><path d="M12 30 V54 L60 76 V52"/><path d="M108 30 V54 L60 76"/></g><circle cx="44" cy="34" r="4" fill="#3ba7ff"/><path d="M28 38 L44 34 L66 40 L84 30" stroke="#2bb673" stroke-width="2" stroke-dasharray="4 4" class="dash" fill="none"/></svg><small>WALK IT</small>
+  </div>
+  <div class="g" style="left:4%; top:72%; width:110px; --r:6deg">
+    <svg viewBox="0 0 110 90"><rect x="4" y="4" width="102" height="82" rx="6" fill="#08262b" stroke="#7df0b5" stroke-width="2.5"/><rect x="12" y="52" width="34" height="28" rx="3" fill="#145058"/><rect x="74" y="10" width="26" height="16" rx="3" fill="#145058"/><path d="M24 22 H88 V70 H58 V44 H24 Z" fill="none" stroke="#3ba7ff" stroke-width="2.5" stroke-dasharray="5 5" class="dash"/></svg><small>FLOOR PLAN</small>
+  </div>
+  <div class="g hide-m" style="left:30%; top:12%; width:70px">
+    <svg viewBox="0 0 70 70"><circle cx="35" cy="35" r="30" fill="none" stroke="#2bb673" stroke-width="2.5" stroke-dasharray="6 5" class="dash"/><path d="M35 14 V35 L50 44" stroke="#7df0b5" stroke-width="3" fill="none" stroke-linecap="round"/></svg><small>4 MIN</small>
+  </div>
+  <div class="g keep-m" style="right:6%; top:10%; width:130px; --r:5deg">
+    <svg viewBox="0 0 130 90"><g class="tw"><circle cx="20" cy="30" r="5" fill="#7df0b5"/><circle cx="40" cy="18" r="3" fill="#3ba7ff"/></g><circle cx="58" cy="44" r="7" fill="#2bb673"/><g class="tw"><circle cx="80" cy="22" r="4" fill="#ddf3ea"/><circle cx="96" cy="56" r="6" fill="#3ba7ff"/></g><circle cx="112" cy="30" r="3" fill="#7df0b5"/><circle cx="36" cy="62" r="4" fill="#9cc9ba"/><circle cx="74" cy="72" r="3" fill="#2bb673"/></svg><small>3D SPLATS</small>
+  </div>
+  <div class="g hide-m" style="right:15%; top:36%; width:84px">
+    <svg viewBox="0 0 84 84"><circle cx="42" cy="42" r="36" fill="rgba(255,238,200,.08)"/><path d="M14 70 L34 50" stroke="#ddf3ea" stroke-width="7" stroke-linecap="round"/><path d="M34 50 L44 40" stroke="#7df0b5" stroke-width="10" stroke-linecap="round"/><path d="M46 38 L74 10 L82 18 Z" fill="rgba(242,201,76,.45)"/></svg><small>FLASHLIGHT</small>
+  </div>
+  <div class="g" style="right:5%; top:66%; width:110px; --r:-5deg">
+    <svg viewBox="0 0 110 110"><circle cx="55" cy="55" r="48" fill="#0f3d44" stroke="rgba(43,182,115,.5)" stroke-width="3"/><circle cx="55" cy="55" r="34" fill="none" stroke="rgba(125,240,181,.25)" stroke-width="2" stroke-dasharray="4 4"/><circle cx="66" cy="44" r="18" fill="#2bb673"/></svg><small>JOYSTICK</small>
+  </div>
+  <div class="g hide-m" style="right:30%; top:8%; width:88px">
+    <svg viewBox="0 0 88 60"><path d="M6 54 L44 8 L82 54" fill="none" stroke="#ddf3ea" stroke-width="2"/><path d="M6 54 H82" stroke="#f2c94c" stroke-width="2"/><text x="44" y="50" fill="#f2c94c" font-size="11" text-anchor="middle" font-family="Inter">5.9 m</text></svg><small>REAL SIZE</small>
+  </div>
+  <div class="g hide-m" style="left:31%; top:86%; width:100px">
+    <svg viewBox="0 0 100 40"><rect x="2" y="8" width="96" height="24" rx="12" fill="#08262b" stroke="#2bb673" stroke-width="2"/><rect x="6" y="12" width="60" height="16" rx="8" fill="#2bb673"/><text x="36" y="24" font-size="10" fill="#08262b" text-anchor="middle" font-family="Inter" font-weight="700">SHARP</text></svg><small>CAPTURE CHECK</small>
+  </div>
+
+  <div class="center">
+    <span class="kicker"><i class="ti ti-sparkles"></i> TECHFEST IIT BOMBAY · NAMMA SPACE</span>
+    <h1 class="display">Namma<span>Space</span></h1>
+    <p class="tag">Film any room on your phone in four minutes. Walk through it in 3D in your browser, at real size, with a flashlight in your hand.</p>
+    <div class="ctas">
+      <a class="cta main" href="capture.html"><i class="ti ti-video"></i><b>Film a room</b><small>Live coaching while you film</small></a>
+      <a class="cta" href="capture.html#upload"><i class="ti ti-upload"></i><b>Upload a video</b><small>Check it in your browser</small></a>
+      <a class="cta" href="plan.html"><i class="ti ti-3d-cube-sphere"></i><b>Explore our room</b><small>Floor plan, then 3D</small></a>
+    </div>
+  </div>
+</header>
+
+<section class="how">
+  <h2 class="display">How it works</h2>
+  <p class="sub">One phone, one video, no special hardware.</p>
+  <div class="steps">
+    <a class="step panel" href="capture.html"><span class="n">1</span><i class="ti ti-video"></i><b>Film</b><small>The Capture Coach guides you through 5 stages: three loops at three heights, corners, a slow turn.</small></a>
+    <a class="step panel" href="capture.html#upload"><span class="n">2</span><i class="ti ti-chart-bar"></i><b>Check</b><small>Blur, light, speed and resolution are scored before any slow processing starts.</small></a>
+    <a class="step panel" href="process.html"><span class="n">3</span><i class="ti ti-cpu"></i><b>Process</b><small>Sharpest frames → camera matching → 3D Gaussian splat training → auto-clean and level.</small></a>
+    <a class="step panel" href="plan.html"><span class="n">4</span><i class="ti ti-layout-board"></i><b>Floor plan</b><small>Real dimensions, the walking path and which parts were filmed well.</small></a>
+    <a class="step panel" href="room.html"><span class="n">5</span><i class="ti ti-3d-cube-sphere"></i><b>Explore</b><small>Walk with the joystick and flashlight. Walls are solid, objects are labelled.</small></a>
+  </div>
+</section>
+<footer>Namma Space · Round 1: 3D Reconstruction &amp; Roaming · Techfest IIT Bombay 2026</footer>
+</body>
+</html>
