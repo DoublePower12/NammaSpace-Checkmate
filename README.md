@@ -9,7 +9,7 @@ Final submission for **Namma Space, Techfest IIT Bombay 2026**, by **Team CheckM
 
 | Auditorium | Auditorium plan | Corridor plan |
 |---|---|---|
-| ![Auditorium](docs/images/auditorium_thumb.jpg) | ![Auditorium floor plan](docs/images/auditorium_plan.png) | ![Corridor floor plan](docs/images/corridor_plan.png) |
+| ![Auditorium](docs/images/auditorium_thumb.jpg) | ![Auditorium floor plan](docs/images/auditorium_plan.png) |
 
 ## What it does
 
