@@ -1,0 +1,14 @@
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+.DS_Store
+Thumbs.db
+.env
+# raw captures and training files
+*.mov
+*.MOV
+*.mp4
+*.pt
+*.zip
+database.db
+/data/

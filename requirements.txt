@@ -1,0 +1,12 @@
+# Versions marked == are from our Colab run. Install PyTorch for your own CUDA version first.
+# torch==2.14.1 (cu130)
+gsplat==1.5.3
+pycolmap==4.2.1        # the notebook tries pycolmap-cuda12 first
+ninja
+numpy
+scipy
+opencv-contrib-python
+Pillow
+scikit-image
+fast-simplification
+pandas

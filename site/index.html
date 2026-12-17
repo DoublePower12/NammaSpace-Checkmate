@@ -1,0 +1,402 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Namma Space · Escape Grid</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root { --bg:#061719; --ink:#eef4ef; --mut:#9db7b2; --gold:#f2c14e; --teal:#3fd7b0; }
+  * { box-sizing:border-box; }
+  html, body { margin:0; height:100%; overflow:hidden; background:var(--bg); color:var(--ink); font-family:Inter, system-ui, sans-serif; }
+  body, a, button { cursor:none; }
+  canvas#gl { position:fixed; inset:0; width:100%; height:100%; display:block; }
+  .ui { position:fixed; z-index:2; pointer-events:none; }
+  .ui a, .ui button { pointer-events:auto; }
+  #brand { top:26px; left:34px; }
+  #brand b { font-family:Anton, sans-serif; font-size:22px; letter-spacing:.06em; }
+  #brand div { color:var(--mut); font-size:13px; margin-top:4px; }
+  #nav { top:26px; right:34px; display:flex; gap:22px; font-size:13px; letter-spacing:.08em; text-transform:uppercase; }
+  #nav a { color:var(--ink); text-decoration:none; opacity:.8; }
+  #nav a:hover { opacity:1; color:var(--gold); }
+  #copy { left:34px; top:50%; transform:translateY(-50%); max-width:330px; }
+  #copy .k { color:var(--gold); font-size:12px; letter-spacing:.22em; text-transform:uppercase; }
+  #copy h2 { font-family:Anton, sans-serif; font-weight:400; font-size:40px; line-height:1.02; margin:10px 0 12px; letter-spacing:.01em; }
+  #copy p { color:var(--mut); font-size:14px; line-height:1.55; margin:0; }
+  #copy > * { transition:opacity .5s, transform .5s; }
+  #copy.out > * { opacity:0; transform:translateY(10px); }
+  #steps { left:34px; bottom:30px; display:flex; gap:18px; font-size:13px; color:var(--mut); }
+  #steps span { pointer-events:auto; padding-bottom:6px; border-bottom:2px solid transparent; transition:all .3s; }
+  #steps span.on { color:var(--ink); border-color:var(--gold); }
+  #cta { right:34px; bottom:26px; display:flex; align-items:center; gap:18px; }
+  #cta small { color:var(--mut); font-size:12px; letter-spacing:.12em; text-transform:uppercase; }
+  #cta button { font:600 14px Inter, sans-serif; color:#0a1f1f; background:var(--gold); border:0; border-radius:99px; padding:13px 22px; letter-spacing:.02em; }
+  /* the magnifying glass: the lens itself is drawn in WebGL; this is its rim and handle */
+  #lens { position:fixed; z-index:3; width:180px; height:180px; margin:-90px 0 0 -90px; border-radius:50%; pointer-events:none;
+          border:5px solid #d9b24a; box-shadow:0 0 0 2px rgba(0,0,0,.55), inset 0 0 18px rgba(0,0,0,.55), 0 10px 30px rgba(0,0,0,.45); }
+  #lens::after { content:''; position:absolute; width:16px; height:78px; left:144px; top:146px; border-radius:8px;
+          background:linear-gradient(90deg,#3a2a12,#6b4d1e 45%,#2a1e0c); transform:rotate(-45deg); transform-origin:top center; box-shadow:0 6px 14px rgba(0,0,0,.5); }
+  #lens::before { content:''; position:absolute; inset:10px; border-radius:50%; background:radial-gradient(circle at 32% 28%, rgba(255,255,255,.22), rgba(255,255,255,0) 38%); }
+  #lens.small { transform:scale(.4); transition:transform .2s; }
+  #lens { transition:transform .2s; }
+  /* shortcut to every room, top-right corner under the nav */
+  #allr { top:62px; right:34px; text-align:right; }
+  #allr > button { font:600 12px Inter,sans-serif; letter-spacing:.08em; text-transform:uppercase; color:var(--ink); background:rgba(6,24,26,.62); border:1px solid rgba(242,193,78,.35); border-radius:99px; padding:8px 14px; display:inline-flex; gap:7px; align-items:center; backdrop-filter:blur(8px); }
+  #allr > button:hover, #allr.open > button { border-color:var(--gold); color:var(--gold); }
+  #allr .panel { display:none; margin-top:8px; width:300px; max-height:calc(100vh - 140px); overflow-y:auto; overscroll-behavior:contain; padding:10px; text-align:left; background:rgba(6,24,26,.92); border:1px solid rgba(242,193,78,.3); border-radius:14px; backdrop-filter:blur(10px); box-shadow:0 18px 40px rgba(0,0,0,.4); }
+  #allr.open .panel { display:grid; grid-template-columns:1fr 1fr; gap:8px; pointer-events:auto; }
+  #allr .panel a { display:block; text-decoration:none; color:var(--ink); border:1px solid rgba(255,255,255,.08); border-radius:10px; overflow:hidden; font-size:12px; font-weight:600; background:rgba(255,255,255,.03); }
+  #allr .panel a:hover { border-color:var(--gold); }
+  #allr .panel img { display:block; width:100%; aspect-ratio:16/10; object-fit:cover; }
+  #allr .panel span { display:block; padding:6px 8px; }
+  #allr .panel a.wide { grid-column:1 / -1; padding:9px 10px; color:var(--gold); }
+  #rideCta { font:600 14px Inter, sans-serif; color:var(--ink); border:1px solid var(--gold); border-radius:99px; padding:12px 20px; text-decoration:none; background:rgba(6,24,26,.62); pointer-events:auto; }
+  @media (max-width: 700px) { #cta small { display:none; } #steps { bottom:84px; } #copy { top:auto; bottom:120px; transform:none; } #copy h2 { font-size:30px; } #nav { display:none; } #allr { top:22px; right:18px; } #lens { display:none; } body, a, button { cursor:auto; } }
+</style>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.19.0/dist/tabler-icons.min.css">
+</head>
+<body>
+<canvas id="gl"></canvas>
+<div id="brand" class="ui"><b>NAMMA SPACE</b><div>Team CheckMate · Escape Grid</div></div>
+<nav id="nav" class="ui"><a href="grid.html">Escape Grid</a><a href="ride.html">Ride &amp; Hunt</a><a href="room.html?venue=venue/auditorium.json">Explore rooms</a><a href="ar.html">AR</a><a href="process.html">How it works</a><a href="home.html">All pages</a></nav>
+<div id="allr" class="ui"><button id="allrBtn" aria-expanded="false"><i class="ti ti-layout-grid"></i>All rooms</button>
+  <div class="panel" id="allrPanel">
+    <a class="wide" href="map.html">Floor 3 map: Corridor + Auditorium →</a>
+    <a href="room.html?venue=venue/auditorium.json"><img src="venue/auditorium_thumb.jpg" alt=""><span>Auditorium</span></a>
+    <a href="room.html?venue=venue/corridor.json"><img src="venue/corridor_thumb.jpg" alt=""><span>Corridor</span></a>
+    <a href="room.html?venue=venue/auditorium.json&game=1"><img src="venue/auditorium_puzzle.jpg" alt=""><span>Auditorium + corridor escape</span></a>
+    <a href="ar.html?route=10d2.5,R,2.5@Speaker,5@Stage%20centre&w=1&seats=R"><img src="venue/auditorium_thumb.jpg" alt="" style="filter:hue-rotate(60deg)"><span>Auditorium AR route</span></a>
+    <a href="ar.html?room=ar/auditorium.json"><img src="venue/auditorium_puzzle.jpg" alt="" style="filter:hue-rotate(60deg)"><span>Auditorium AR escape (phone)</span></a>
+    <a href="ar.html?room=ar/corridor.json"><img src="venue/corridor_thumb.jpg" alt="" style="filter:hue-rotate(60deg)"><span>Corridor AR</span></a>
+    <a href="room.html?venue=venue/staircase.json"><img src="venue/staircase_thumb.jpg" alt=""><span>Staircase</span></a>
+    <a href="room.html?room=1"><img src="thumb_room1.jpg" alt=""><span>Our room</span></a>
+    <a href="room.html?room=2"><img src="thumb_room2.jpg" alt=""><span>Hostel room</span></a>
+    <a href="room.html?room=3"><img src="thumb_room3.jpg" alt=""><span>Guitar room</span></a>
+    <a href="room.html?room=4"><img src="thumb_room4.jpg" alt=""><span>Peacock room</span></a>
+    <a href="grid.html"><img src="thumb_room2.jpg" alt="" style="filter:hue-rotate(90deg) brightness(.6)"><span>Escape Grid</span></a>
+    <a class="wide" href="ride.html">Ride &amp; Hunt: play while you wait for a cab →</a>
+  </div></div>
+<div id="copy" class="ui"><div class="k" id="ck"></div><h2 id="ch"></h2><p id="cp"></p></div>
+<div id="steps" class="ui"><span data-i="0">01</span><span data-i="1">02</span><span data-i="2">03</span><span data-i="3">04</span></div>
+<div id="cta" class="ui"><small>Scroll to explore</small><a id="rideCta" href="ride.html">Ride &amp; Hunt</a><button id="enter">Enter the Live Demo →</button></div>
+<div id="lens"></div>
+<div id="fade" style="position:fixed;inset:0;z-index:9;pointer-events:none;opacity:0;background:radial-gradient(circle,#fff6dc,#f2c14e 60%,#c98d1e)"></div>
+
+<script>
+// All rooms shortcut: open/close, and close on a click anywhere else or Escape
+(() => {
+  const w = document.getElementById('allr'), b = document.getElementById('allrBtn');
+  b.addEventListener('click', e => { e.stopPropagation(); const o = w.classList.toggle('open'); b.setAttribute('aria-expanded', o); });
+  document.getElementById('allrPanel').addEventListener('click', e => e.stopPropagation());
+  addEventListener('click', () => { w.classList.remove('open'); b.setAttribute('aria-expanded', false); });
+  addEventListener('keydown', e => { if (e.key === 'Escape') w.classList.remove('open'); });
+})();
+</script>
+<script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/" } }</script>
+<script type="module">
+import * as THREE from 'three';
+import { FontLoader } from 'three/addons/loaders/FontLoader.js';
+import { TextGeometry } from 'three/addons/geometries/TextGeometry.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+
+const CAPTURE = new URLSearchParams(location.search).has('capture');
+const $ = id => document.getElementById(id);
+const canvas = $('gl');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.autoClear = false;
+
+const scene = new THREE.Scene();
+const BG = new THREE.Color('#061719'); scene.background = BG; scene.fog = new THREE.FogExp2(BG, 0.045);
+const camera = new THREE.PerspectiveCamera(42, 1, 0.1, 200);
+
+// ---------------------------------------------------------------- the world: a long checkerboard at night
+const tile = (() => { const c = document.createElement('canvas'); c.width = c.height = 256; const x = c.getContext('2d');
+  x.fillStyle = '#0d3a3c'; x.fillRect(0, 0, 256, 256); x.fillStyle = '#082426'; x.fillRect(0, 0, 128, 128); x.fillRect(128, 128, 128, 128);
+  x.strokeStyle = 'rgba(63,215,176,.10)'; x.lineWidth = 2; x.strokeRect(0, 0, 256, 256);
+  const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(30, 90); t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = 8; return t; })();
+const floor = new THREE.Mesh(new THREE.PlaneGeometry(60, 180), new THREE.MeshStandardMaterial({ map: tile, roughness: .42, metalness: .15 }));
+floor.rotation.x = -Math.PI / 2; floor.position.z = -60; floor.receiveShadow = true; scene.add(floor);
+scene.add(new THREE.HemisphereLight(0x5fa9a0, 0x030808, .55));
+const envMap = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), .04).texture;   // soft reflections so gold reads as gold
+const fill = new THREE.DirectionalLight(0xffe6c0, .55); fill.position.set(2, 5, 12); scene.add(fill);
+
+// a street-lamp pool of warm light at each stop (like the reference)
+function lamp(x, z, color = 0xffc46b, power = 90) {
+  const g = new THREE.Group();
+  const pole = new THREE.Mesh(new THREE.CylinderGeometry(.05, .07, 6.2, 12), new THREE.MeshStandardMaterial({ color: 0x14100a, roughness: .6, metalness: .5 }));
+  pole.position.set(x, 3.1, z); g.add(pole);
+  const arm = new THREE.Mesh(new THREE.BoxGeometry(1.4, .06, .06), pole.material); arm.position.set(x + .7 * Math.sign(-x || 1), 6.15, z); g.add(arm);
+  const hx = x + 1.35 * Math.sign(-x || 1);
+  const shade = new THREE.Mesh(new THREE.ConeGeometry(.42, .38, 24, 1, true), new THREE.MeshStandardMaterial({ color: 0x1a140b, side: THREE.DoubleSide, roughness: .5 }));
+  shade.position.set(hx, 6.0, z); g.add(shade);
+  const bulb = new THREE.Mesh(new THREE.SphereGeometry(.13, 16, 12), new THREE.MeshBasicMaterial({ color: 0xfff1c9 })); bulb.position.set(hx, 5.85, z); g.add(bulb);
+  const s = new THREE.SpotLight(color, power, 22, .62, .55, 1.4); s.position.set(hx, 5.8, z); s.target.position.set(hx * .4, 0, z);
+  s.castShadow = true; s.shadow.mapSize.set(1024, 1024); s.shadow.bias = -.0004; g.add(s, s.target);
+  const beam = new THREE.Mesh(new THREE.ConeGeometry(2.6, 5.6, 32, 1, true),
+    new THREE.MeshBasicMaterial({ color, transparent: true, opacity: .05, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
+  beam.position.set(hx, 3.05, z); g.add(beam);
+  scene.add(g); return g;
+}
+
+// ---------------------------------------------------------------- 01 · ESCAPE in big standing letters
+const STOPS = [0, -15, -30, -45];          // z of each section
+const word = new THREE.Group(); scene.add(word);
+const ivory = new THREE.MeshStandardMaterial({ color: 0xe9e4d6, roughness: .38, metalness: .08, envMap, envMapIntensity: .35 });
+const gold = new THREE.MeshStandardMaterial({ color: 0xf2c14e, roughness: .22, metalness: .9, emissive: 0x2a1a00, envMap, envMapIntensity: 1.4 });
+new FontLoader().load('anton.typeface.json', font => {
+  const make = (txt, size, depth, mat) => { const geo = new TextGeometry(txt, { font, size, height: depth, curveSegments: 6, bevelEnabled: true, bevelThickness: .05, bevelSize: .035, bevelSegments: 3 });
+    geo.computeBoundingBox(); const bb = geo.boundingBox; geo.translate(-(bb.max.x + bb.min.x) / 2, -bb.min.y, -(bb.max.z + bb.min.z) / 2);
+    const m = new THREE.Mesh(geo, mat); m.castShadow = true; m.receiveShadow = true; return m; };
+  const big = make('ESCAPE', 2.5, .7, ivory); big.position.set(0, 0, STOPS[0]); word.add(big);
+  const grid = make('GRID', .9, .25, gold); grid.position.set(3.2, 0, STOPS[0] + 1.6); grid.rotation.y = -.25; word.add(grid);
+});
+lamp(-6.5, STOPS[0] + 1.5);
+
+// ---------------------------------------------------------------- 02 · four real rooms as polaroids
+const loader = new THREE.TextureLoader();
+const rooms = [['thumb_room3.jpg', 'Guitar room', '01'], ['thumb_room4.jpg', 'Peacock room', '02'], ['thumb_room2.jpg', 'Hostel room', '03'], ['thumb_room1.jpg', 'Our room', '04']];
+const polaroids = [];
+function label(text, w = 512, h = 96, size = 46, color = '#1b1b1b', font = '600 46px Inter') {
+  const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d');
+  x.font = font.replace('46px', size + 'px'); x.fillStyle = color; x.textBaseline = 'middle'; x.fillText(text, 16, h / 2);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+}
+rooms.forEach(([img, name, n], i) => {
+  const g = new THREE.Group();
+  const frame = new THREE.Mesh(new THREE.BoxGeometry(1.7, 2.05, .03), new THREE.MeshStandardMaterial({ color: 0xf4f1ea, roughness: .8, envMap, envMapIntensity: .6 }));
+  frame.castShadow = true; g.add(frame);
+  const tex = loader.load(img); tex.colorSpace = THREE.SRGBColorSpace;
+  const photo = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 1.5), new THREE.MeshBasicMaterial({ map: tex, toneMapped: false })); photo.position.set(0, .15, .02); g.add(photo);
+  const cap = new THREE.Mesh(new THREE.PlaneGeometry(1.5, .28), new THREE.MeshBasicMaterial({ map: label(n + '  ' + name), transparent: true }));
+  cap.position.set(0, -.78, .02); g.add(cap);
+  const x = (i - 1.5) * 2.4;
+  g.position.set(x, 2.1 + (i % 2) * .5, STOPS[1] - Math.abs(i - 1.5) * .6); g.rotation.set(0, -x * .06, (i - 1.5) * .05);
+  g.userData = { base: g.position.clone(), phase: i * 1.3 }; scene.add(g); polaroids.push(g);
+});
+lamp(6.5, STOPS[1] + 1.5, 0xffd08a, 110);
+
+// ---------------------------------------------------------------- photos dissolving into splat-like dots (and back), one after another
+// each photo is sampled into coloured points; a "wind" blows them off the frame and they drift back, like a scan forming
+const dissolvers = [];
+const dotMat = () => new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.NormalBlending,
+  uniforms: { uDis: { value: 0 }, uTime: { value: 0 }, uScale: { value: innerHeight * .5 } },
+  vertexShader: `attribute vec3 color; attribute float rnd; uniform float uDis, uTime, uScale; varying vec3 vC; varying float vA;
+    void main(){ vec3 p = position; float d = clamp(uDis * 1.6 - rnd * .6, 0., 1.); d = d * d * (3. - 2. * d);
+      vec3 wind = vec3(1.6 + rnd * 2.2, .35 + sin(rnd * 40.) * .6, .4 + cos(rnd * 31.) * .9);
+      p += wind * d + vec3(sin(uTime * 1.3 + rnd * 20.) * .08, cos(uTime * 1.1 + rnd * 17.) * .08, sin(uTime + rnd * 9.) * .08) * d;
+      vec4 mv = modelViewMatrix * vec4(p, 1.); gl_Position = projectionMatrix * mv;
+      gl_PointSize = (1.6 + d * 2.4 * fract(rnd * 7.)) * uScale / -mv.z * .02; vC = color; vA = 1. - d * .55; }`,
+  fragmentShader: `varying vec3 vC; varying float vA; void main(){ vec2 c = gl_PointCoord * 2. - 1.; float r = dot(c, c); if (r > 1.) discard;
+      gl_FragColor = vec4(vC * 1.05, vA * (1. - r * .6)); }` });
+function marker(txt) {        // little tracking box + coordinates, like a scanner HUD
+  const c = document.createElement('canvas'); c.width = 256; c.height = 64; const x = c.getContext('2d');
+  x.strokeStyle = '#f2c14e'; x.lineWidth = 3; x.strokeRect(4, 18, 28, 28); x.fillStyle = '#f2c14e'; x.font = '500 22px monospace'; x.fillText(txt, 42, 40);
+  const t = new THREE.CanvasTexture(c); const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: true, depthWrite: false, opacity: 0 }));
+  sp.scale.set(.9, .225, 1); return sp;
+}
+polaroids.forEach((g, i) => {
+  const img = new Image(); img.src = rooms[i][0];
+  img.onload = () => {
+    const N = 96, c = document.createElement('canvas'); c.width = c.height = N; const x = c.getContext('2d'); x.drawImage(img, 0, 0, N, N);
+    const px = x.getImageData(0, 0, N, N).data, pos = [], col = [], rnd = [];
+    for (let yy = 0; yy < N; yy++) for (let xx = 0; xx < N; xx++) {
+      const k = (yy * N + xx) * 4; pos.push((xx / N - .5) * 1.5, .15 + (.5 - yy / N) * 1.5, .03);
+      col.push(Math.pow(px[k] / 255, 2.2), Math.pow(px[k + 1] / 255, 2.2), Math.pow(px[k + 2] / 255, 2.2)); rnd.push(Math.random());
+    }
+    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); geo.setAttribute('rnd', new THREE.Float32BufferAttribute(rnd, 1));
+    const pts = new THREE.Points(geo, dotMat()); pts.frustumCulled = false; g.add(pts);
+    const marks = [], lines = new THREE.LineSegments(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ color: 0xf2c14e, transparent: true, opacity: 0 }));
+    for (let m = 0; m < 3; m++) { const sp = marker(`${(Math.random() * 4 - 2).toFixed(2)}  ${(Math.random() * 2).toFixed(2)}`); g.add(sp); marks.push(sp); }
+    g.add(lines);
+    const photo = g.children[1];
+    photo.material.transparent = true;
+    dissolvers.push({ g, pts, photo, marks, lines, phase: i * 2.6 });
+  };
+});
+function updateDissolve(t) {
+  dissolvers.forEach(d => {
+    const k = ((t * .16 + d.phase * .1) % 1);                       // each photo: hold, dissolve, drift, re-form
+    const dis = k < .35 ? 0 : k < .6 ? (k - .35) / .25 : k < .75 ? 1 : 1 - (k - .75) / .25;
+    d.pts.material.uniforms.uDis.value = dis; d.pts.material.uniforms.uTime.value = t;
+    d.photo.material.opacity = Math.max(0, 1 - dis * 2.2);
+    const a = Math.min(1, dis * 2) * (1 - Math.max(0, dis - .85) * 6);
+    const pts = [];
+    d.marks.forEach((m, j) => { const ang = j * 2.1 + t * .3; m.position.set(.9 + dis * (1.2 + j * .5) + Math.cos(ang) * .15, .7 - j * .45 + Math.sin(ang) * .1, .25 + j * .1);
+      m.material.opacity = a; pts.push(m.position.x - .38, m.position.y, m.position.z); });
+    d.lines.geometry.setAttribute('position', new THREE.Float32BufferAttribute(pts.length ? [pts[0], pts[1], pts[2], pts[3], pts[4], pts[5], pts[3], pts[4], pts[5], pts[6], pts[7], pts[8]] : [], 3));
+    d.lines.material.opacity = a * .7;
+  });
+}
+
+// ---------------------------------------------------------------- 03 · golden puzzle pieces + a riddle card
+const pieceShape = (() => { const s = new THREE.Shape(), k = .055;
+  s.moveTo(-.1, -.1); s.lineTo(.1, -.1); s.lineTo(.1, -.03); s.absarc(.1 + k * .6, 0, k, Math.PI * 1.25, Math.PI * .75, false); s.lineTo(.1, .1);
+  s.lineTo(.03, .1); s.absarc(0, .1 + k * .6, k, Math.PI * 1.75, Math.PI * 1.25, false); s.lineTo(-.1, .1); s.lineTo(-.1, -.1); return s; })();
+const pieceGeo = new THREE.ExtrudeGeometry(pieceShape, { depth: .05, bevelEnabled: true, bevelSize: .012, bevelThickness: .012, bevelSegments: 3 }).center().scale(3, 3, 3);
+const pieces = [];
+for (let i = 0; i < 9; i++) {
+  const m = new THREE.Mesh(pieceGeo, gold); m.castShadow = true;
+  const a = i / 9 * Math.PI * 2;
+  m.userData = { r: 2.4 + (i % 3) * .7, a, y: 1.2 + (i % 4) * .55, s: .25 + (i % 5) * .05 };
+  scene.add(m); pieces.push(m);
+}
+const riddle = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 1.3), new THREE.MeshStandardMaterial({ map: (() => {
+  const c = document.createElement('canvas'); c.width = 1024; c.height = 512; const x = c.getContext('2d');
+  x.fillStyle = '#efe6cf'; x.fillRect(0, 0, 1024, 512); x.fillStyle = 'rgba(120,90,40,.15)'; for (let i = 0; i < 900; i++) x.fillRect(Math.random() * 1024, Math.random() * 512, 2, 2);
+  x.fillStyle = '#7a1f1a'; x.font = '600 34px Inter'; x.fillText('RIDDLE 01', 60, 90);
+  x.fillStyle = '#1c1a16'; x.font = '400 50px Georgia, serif';
+  ['Wheels but I go nowhere,', 'arms but no hands.', 'I wait in front of the desk.'].forEach((l, i) => x.fillText(l, 60, 190 + i * 80));
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; })(), roughness: .9, envMap, envMapIntensity: .8 }));
+riddle.position.set(1.7, 1.75, STOPS[2] + .2); riddle.rotation.set(-.06, -.4, -.04); riddle.scale.setScalar(.85); riddle.castShadow = true; scene.add(riddle);
+lamp(-6.5, STOPS[2] + 1.5, 0xffc46b, 100);
+
+// ---------------------------------------------------------------- 04 · the door out, light leaking through
+const door = new THREE.Group(); door.position.set(0, 0, STOPS[3]); scene.add(door);
+const wood = new THREE.MeshStandardMaterial({ color: 0x2a1c10, roughness: .7 });
+[[-1.05, 1.6, .18, 3.2], [1.05, 1.6, .18, 3.2], [0, 3.25, 2.28, .18]].forEach(([x, y, w, h]) => { const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, .25), wood); b.position.set(x, y, 0); b.castShadow = true; door.add(b); });
+const glow = new THREE.Mesh(new THREE.PlaneGeometry(1.92, 3.1), new THREE.MeshBasicMaterial({ color: 0xffc96b, toneMapped: false })); glow.position.set(0, 1.55, -.05); door.add(glow);
+const leaf = new THREE.Mesh(new THREE.BoxGeometry(1.0, 3.1, .07), wood); leaf.geometry.translate(.5, 0, 0); leaf.position.set(-.96, 1.55, .05); leaf.rotation.y = -1.1; leaf.castShadow = true; door.add(leaf);
+const spill = new THREE.PointLight(0xffd79a, 40, 14, 1.6); spill.position.set(0, 1.6, .9); door.add(spill);
+const floorGlow = new THREE.Mesh(new THREE.PlaneGeometry(3.4, 5), new THREE.MeshBasicMaterial({ color: 0xffd38a, transparent: true, opacity: .18, blending: THREE.AdditiveBlending, depthWrite: false }));
+floorGlow.rotation.x = -Math.PI / 2; floorGlow.position.set(0, .01, 2.4); door.add(floorGlow);
+const wall = new THREE.Mesh(new THREE.BoxGeometry(14, 6, .3), new THREE.MeshStandardMaterial({ color: 0x0b2a2c, roughness: .9 }));
+wall.position.set(-8.05, 3, -.12); door.add(wall); const wall2 = wall.clone(); wall2.position.x = 8.05; door.add(wall2);
+const lintel = new THREE.Mesh(new THREE.BoxGeometry(2.2, 2.6, .3), wall.material); lintel.position.set(0, 4.65, -.12); door.add(lintel);
+
+// ---------------------------------------------------------------- floating dust everywhere
+const dust = (() => { const n = 1800, p = new Float32Array(n * 3);
+  for (let i = 0; i < n; i++) { p[i * 3] = (Math.random() - .5) * 26; p[i * 3 + 1] = Math.random() * 7; p[i * 3 + 2] = 6 - Math.random() * 62; }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(p, 3));
+  const m = new THREE.Points(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+    vertexShader: 'varying float vA; void main(){ vec4 mv = modelViewMatrix * vec4(position,1.); gl_Position = projectionMatrix * mv; float z = -mv.z; gl_PointSize = clamp(18. / z, .8, 3.); vA = smoothstep(.6, 2.5, z) * (1. - smoothstep(18., 30., z)); }',
+    fragmentShader: 'varying float vA; void main(){ vec2 c = gl_PointCoord * 2. - 1.; float r = dot(c, c); if (r > 1.) discard; gl_FragColor = vec4(1., .89, .66, vA * (1. - r)); }' }));
+  scene.add(m); return m; })();
+
+// ---------------------------------------------------------------- one continuous camera path through all four stops (loops)
+const P = [[3.0, 2.2, 15.5], [-.8, 2.5, 12.8], [1.6, 2.6, 0], [.4, 2.5, -6.5], [-1.2, 2.2, -18], [.6, 2.0, -22.5], [-.6, 1.9, -35], [.2, 1.8, -38.5],
+           [9, 3.5, -40], [13, 4.5, -18], [9, 3.5, 8]];
+const L = [[-1.5, 1.4, 0], [-2.2, 1.4, 0], [-1, 2.0, -15], [-1.2, 2.3, -15], [-1.6, 1.8, -30], [-1.4, 1.7, -30], [-1, 1.5, -45], [-1, 1.5, -45],
+           [0, 1.5, -30], [0, 1.5, -12], [-1.5, 1.4, 0]];
+const path = new THREE.CatmullRomCurve3(P.map(v => new THREE.Vector3(...v)), true, 'centripetal');
+const look = new THREE.CatmullRomCurve3(L.map(v => new THREE.Vector3(...v)), true, 'centripetal');
+// where each section is framed best: the point on the loop closest to camera stops 1, 3, 5 and 7
+const STOP_U = [1, 3, 5, 7].map(k => { let best = 0, bd = 1e9; const q = new THREE.Vector3(...P[k]), v = new THREE.Vector3();
+  for (let i = 0; i < 2000; i++) { path.getPointAt(i / 2000, v); const d = v.distanceTo(q); if (d < bd) { bd = d; best = i / 2000; } } return best; });
+const LOOK_U = STOP_U; window.__stops = STOP_U;
+const COPY = [
+  ['01 · Namma Space', 'Every game starts in a real room.', 'Four real rooms, filmed on a phone and rebuilt in 3D. Walk them in your browser, then try to get out.'],
+  ['02 · The rooms', 'Scanned. Not modelled.', 'Guitar room, Peacock room, Hostel room, Our room. Each one is a Gaussian-splat twin made from a single video.'],
+  ['03 · The game', 'Read the riddle. Find the object.', 'Every riddle points at a real object. Find it, grab the golden piece, finish the puzzle. In 3D or in AR.'],
+  ['04 · The way out', 'Can you find your way out?', 'Four levels. Twenty-seven clues. One door. Keep scrolling to walk through it.'],
+];
+
+// ---------------------------------------------------------------- the magnifying glass (a second, zoomed render inside a circle)
+const LENS_R = 90, ZOOM = 2.3;
+const rt = new THREE.WebGLRenderTarget(1, 1);
+const lensCam = camera.clone();
+const oScene = new THREE.Scene(), oCam = new THREE.OrthographicCamera(0, 1, 1, 0, -1, 1);
+const lensMat = new THREE.ShaderMaterial({ transparent: true, depthTest: false, uniforms: { map: { value: rt.texture } },
+  vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.); }',
+  fragmentShader: `uniform sampler2D map; varying vec2 vUv;
+    void main(){ vec2 c = vUv * 2. - 1.; float r = length(c); if (r > 1.) discard;
+      vec2 d = c * (1. - .18 * (1. - r * r)) ;                     // a little barrel bulge, like real glass
+      vec3 col = texture2D(map, d * .5 + .5).rgb;
+      col *= 1.05;                                                  // render targets skip tone mapping + sRGB: do both here
+      col = clamp((col * (2.51 * col + .03)) / (col * (2.43 * col + .59) + .14), 0., 1.);
+      col = pow(col, vec3(1. / 2.2));
+      col *= 1. - .35 * smoothstep(.7, 1., r);                    // darker towards the rim
+      gl_FragColor = vec4(col, 1.); }` });
+const lensQuad = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), lensMat); oScene.add(lensQuad);
+let mx = innerWidth * .62, my = innerHeight * .45, lensOn = !matchMedia('(max-width:700px)').matches;
+addEventListener('pointermove', e => { mx = e.clientX; my = e.clientY; });
+document.querySelectorAll('a,button,#steps span').forEach(el => { el.onmouseenter = () => $('lens').classList.add('small'); el.onmouseleave = () => $('lens').classList.remove('small'); });
+
+// ---------------------------------------------------------------- motion: always drifting forward; scroll / drag / keys move faster
+let u = 0, vel = 0, target = null, lastSec = -1;                 // u starts at section 01 once the stops are known
+const AUTO = 0;                                                   // no auto-play: the page only moves when you scroll
+// at the door, scrolling on walks you through it into the grid
+function pastDoor(dy) { if (dy <= 0 || entering) return false; const w = ((u % 1) + 1) % 1; return w > STOP_U[3] - .01 && w < STOP_U[3] + .2; }
+let doorPush = 0;
+function pushDoor(dy) { if (!pastDoor(dy)) { doorPush = 0; return false; } doorPush += dy; if (doorPush > 160) enterGrid(); return true; }
+addEventListener('wheel', e => { if (pushDoor(e.deltaY)) return; vel += e.deltaY * 0.000014; target = null; }, { passive: true });
+let ty = null; addEventListener('touchstart', e => ty = e.touches[0].clientY);
+addEventListener('touchmove', e => { if (ty != null) { const dy = ty - e.touches[0].clientY; ty = e.touches[0].clientY; if (pushDoor(dy * 2)) return; vel += dy * 0.00004; target = null; } });
+document.querySelectorAll('#steps span').forEach(s => s.onclick = () => { target = STOP_U[+s.dataset.i]; });
+// Enter: glide to the door, walk through its light, land on the grid page (which starts at the same door)
+let entering = null;
+function enterGrid() { if (entering) return; const w = ((u % 1) + 1) % 1, near = Math.abs(w - STOP_U[3]) < .03; target = STOP_U[3]; entering = { t0: null }; if (!CAPTURE) setTimeout(() => { entering.t0 = performance.now() / 1000; }, near ? 120 : 900); }
+$('enter').onclick = enterGrid;
+addEventListener('pageshow', () => { entering = null; $('fade').style.opacity = 0; });
+
+function section(uu) { const w = ((uu % 1) + 1) % 1; let k = 0; for (let i = 0; i < 4; i++) if (w >= STOP_U[i] - .05) k = i; return w > STOP_U[3] + .12 ? 0 : k; }
+function setCopy(i) {
+  $('copy').classList.add('out');
+  setTimeout(() => { $('ck').textContent = COPY[i][0]; $('ch').textContent = COPY[i][1]; $('cp').textContent = COPY[i][2]; $('copy').classList.remove('out'); }, CAPTURE ? 0 : 320);
+  document.querySelectorAll('#steps span').forEach(s => s.classList.toggle('on', +s.dataset.i === i));
+}
+
+function resize() {
+  const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); camera.aspect = w / h; camera.fov = w < h ? 68 : 42; camera.updateProjectionMatrix();
+  const pr = renderer.getPixelRatio(); rt.setSize(LENS_R * 2 * pr, LENS_R * 2 * pr);
+  oCam.right = w; oCam.top = h; oCam.updateProjectionMatrix();
+}
+addEventListener('resize', resize); resize();
+
+const tmp = new THREE.Vector3();
+function frame(t, dt) {
+  // camera along the loop
+  if (target != null) { let d = target - (u % 1 + 1) % 1; if (d < -.5) d += 1; u += d * Math.min(1, dt * 2.2); if (Math.abs(d) < .001) target = null; }
+  else { u += vel * Math.min(3, dt * 60); vel *= Math.pow(.02, dt); }
+  // one way through: from section 01 to the door, no looping back round
+  if (u < STOP_U[0]) { u = STOP_U[0]; vel = Math.max(0, vel); }
+  if (u > STOP_U[3]) { u = STOP_U[3]; vel = Math.min(0, vel); }
+  const w = ((u % 1) + 1) % 1;
+  path.getPointAt(w, camera.position); look.getPoint(path.getUtoTmapping(w), tmp);
+  camera.position.x += (mx / innerWidth - .5) * .5; camera.position.y += -(my / innerHeight - .5) * .3;   // gentle parallax
+  if (camera.aspect < 1) camera.position.sub(tmp).multiplyScalar(1.3).add(tmp);    // phones: wider lens + a small step back so the scene fits
+  camera.lookAt(tmp);
+  if (entering && entering.t0 != null) {
+    const e = Math.min(1, ((CAPTURE ? t : performance.now() / 1000) - entering.t0) / 1.3), k = e * e * (3 - 2 * e);
+    const dp = glow.getWorldPosition(new THREE.Vector3());
+    camera.position.lerp(dp.clone().add(new THREE.Vector3(0, 0, .2)), k); camera.lookAt(dp.x, dp.y, dp.z - 5);
+    $('fade').style.opacity = Math.max(0, (e - .45) / .55).toFixed(3);
+    if (e >= 1 && !entering.done) { entering.done = true; if (!CAPTURE) location.href = 'room.html?venue=venue/auditorium.json'; }
+  }
+  const s = section(u); if (s !== lastSec) { lastSec = s; setCopy(s); }
+  // life in the scene
+  polaroids.forEach(g => { const d = g.userData; g.position.y = d.base.y + Math.sin(t * .8 + d.phase) * .12; g.rotation.y = Math.sin(t * .4 + d.phase) * .08 - d.base.x * .06; });
+  pieces.forEach(m => { const d = m.userData; const a = d.a + t * .25; m.position.set(Math.cos(a) * d.r * .8 + 1.2, d.y + Math.sin(t + d.a * 3) * .18, STOPS[2] - 1.2 + Math.sin(a) * d.r * .45);
+    m.rotation.set(t * .7 + d.a, t * .9 + d.a * 2, 0); m.scale.setScalar(d.s * 3.2); });
+  updateDissolve(t);
+  leaf.rotation.y = -1.0 - Math.sin(t * .6) * .12;
+  glow.material.color.setHSL(.1, .95, .62 + Math.sin(t * 3) * .03);
+  const dp = dust.geometry.attributes.position; for (let i = 0; i < dp.count; i++) { let y = dp.getY(i) + dt * (.06 + (i % 7) * .01); if (y > 7) y = 0; dp.setY(i, y); } dp.needsUpdate = true;
+  // draw
+  renderer.setRenderTarget(null); renderer.clear(); renderer.render(scene, camera);
+  if (lensOn) {
+    const W = innerWidth, H = innerHeight; lensCam.copy(camera);
+    lensCam.setViewOffset(W * ZOOM, H * ZOOM, mx * ZOOM - LENS_R, my * ZOOM - LENS_R, LENS_R * 2, LENS_R * 2); lensCam.updateProjectionMatrix();
+    renderer.setRenderTarget(rt); renderer.clear(); renderer.render(scene, lensCam); renderer.setRenderTarget(null);
+    lensQuad.scale.set(LENS_R * 2, LENS_R * 2, 1); lensQuad.position.set(mx, H - my, 0);
+    renderer.clearDepth(); renderer.render(oScene, oCam);
+    $('lens').style.left = mx + 'px'; $('lens').style.top = my + 'px';
+  }
+}
+if (CAPTURE) {
+  // the video is filmed by stepping this clock from outside
+  window.__enter = t0 => { entering = { t0 }; target = null; };
+  window.__step = (t, dt, x, y, uu) => { mx = x; my = y; if (uu != null) { u = uu; vel = 0; } frame(t, dt); };
+  $('lens').style.display = lensOn ? '' : 'none';
+} else {
+  let last = performance.now();
+  renderer.setAnimationLoop(now => { const dt = Math.min(.05, (now - last) / 1000); last = now; frame(now / 1000, dt); });
+}
+</script>
+</body>
+</html>

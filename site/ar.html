@@ -1,0 +1,1063 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>AR Navigate · Namma Space</title>
+<style>
+  :root { --bg:#071e22; --panel:rgba(7,30,34,.52); --ink:#eef7f5; --mut:#9fbdb8; --acc:#3fd7b0; --gold:#f7c346; --red:#eb5050; }
+  * { box-sizing:border-box; }
+  html,body { margin:0; height:100%; background:var(--bg); color:var(--ink); font:15px/1.4 system-ui,-apple-system,Segoe UI,Roboto,sans-serif; }
+  #hud { background:transparent; position:fixed; inset:0; pointer-events:none; display:flex; flex-direction:column; justify-content:space-between; padding:max(12px,env(safe-area-inset-top)) 12px max(14px,env(safe-area-inset-bottom)); }
+  .card { pointer-events:auto; background:var(--panel); border:1px solid rgba(63,215,176,.35); border-radius:14px; padding:12px 14px; backdrop-filter:blur(6px); }
+  .row { display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+  h1 { margin:0 0 4px; font-size:17px; letter-spacing:.02em; }
+  .mut { color:var(--mut); font-size:13px; }
+  select, button { font:inherit; color:var(--ink); background:#0d3a40; border:1px solid rgba(63,215,176,.5); border-radius:10px; padding:9px 12px; }
+  button.primary { background:var(--acc); color:#06231f; border-color:var(--acc); font-weight:700; }
+  button:disabled { opacity:.45; }
+  button.sm { padding:6px 9px; font-size:13px; border-radius:8px; }
+  button.big { padding:12px 16px; font-size:16px; flex:1; }
+  #dist { font-size:24px; font-weight:800; letter-spacing:.01em; }
+  #dist small { font-size:14px; font-weight:600; color:var(--mut); }
+  #msg { min-height:1.4em; }
+  #arrived { display:none; color:var(--gold); font-weight:800; font-size:20px; }
+  #preview { position:fixed; inset:0; display:none; }
+  /* the back camera behind everything (before AR starts, and the camera mode on phones without WebXR) */
+  #camv { position:fixed; inset:0; width:100%; height:100%; object-fit:cover; z-index:-2; display:none; background:#000; }
+  html.cam #camv { display:block; }
+  html.cam, html.cam body { background:transparent !important; }
+  html.cam #preview { display:none !important; }
+  /* compass: the rose turns with you, the red needle points along the route */
+  #compass { position:fixed; right:12px; top:calc(max(12px, env(safe-area-inset-top)) + 96px); width:74px; height:74px; z-index:2; pointer-events:none; display:none;
+             filter:drop-shadow(0 2px 6px rgba(0,0,0,.45)); }
+  #compass.on { display:block; }
+  /* while AR runs, nothing on the page may paint over the camera picture */
+  html.ar, html.ar body { background:transparent !important; }
+  html.ar #preview { display:none !important; }
+  #preview canvas { width:100%; height:100%; display:block; }
+  /* photo-match alignment: a see-through scan photo over the live camera */
+  #ghost { position:fixed; left:50%; top:50%; transform:translate(-50%,-50%); opacity:.45; pointer-events:none; display:none; z-index:0; border:2px solid rgba(247,195,70,.7); }
+  #top, #bottom { position:relative; z-index:2; }
+  /* which way to turn when the path is off-screen */
+  .turn { position:fixed; top:0; bottom:0; width:22vw; pointer-events:none; opacity:0; transition:opacity .25s; z-index:1; display:flex; align-items:center; }
+  .turn span { font:700 64px system-ui; color:#fff6c2; text-shadow:0 0 18px #ffd60a; animation:nudge 1s ease-in-out infinite; }
+  #turnL { left:0; background:linear-gradient(90deg, rgba(255,214,10,.5), transparent); justify-content:flex-start; padding-left:10px; }
+  #turnR { right:0; background:linear-gradient(-90deg, rgba(255,214,10,.5), transparent); justify-content:flex-end; padding-right:10px; }
+  #turnR span { animation-name:nudgeR; }
+  @keyframes nudge { 50% { transform:translateX(-8px); } } @keyframes nudgeR { 50% { transform:translateX(8px); } }
+  #turnBack { position:fixed; left:50%; top:42%; transform:translate(-50%,-50%); padding:10px 18px; border-radius:99px; background:rgba(255,214,10,.85); color:#1a1400; font:700 18px system-ui; opacity:0; transition:opacity .25s; pointer-events:none; z-index:1; }
+  .seg { display:flex; gap:0; margin-bottom:8px; border:1px solid rgba(63,215,176,.45); border-radius:10px; overflow:hidden; }
+  .seg button { flex:1; border-radius:0; border:0; background:transparent; }
+  .seg button.on { background:rgba(63,215,176,.25); color:#fff; }
+  #views { display:flex; gap:6px; overflow-x:auto; padding:2px 0 6px; -webkit-overflow-scrolling:touch; }
+  #views img { height:54px; border-radius:7px; border:2px solid transparent; flex:none; }
+  #views img.on { border-color:var(--gold); }
+  .pill { display:inline-block; padding:2px 8px; border-radius:99px; background:#0d3a40; color:var(--mut); font-size:12px; }
+</style>
+</head>
+<body>
+<div id="preview"><canvas id="cv"></canvas></div>
+<div id="cross" style="position:fixed;left:50%;top:50%;width:46px;height:46px;margin:-23px 0 0 -23px;border:3px solid rgba(255,255,255,.85);border-radius:50%;
+  box-shadow:0 0 0 2px rgba(7,30,34,.6);pointer-events:none;display:none;transition:all .15s"><div style="position:absolute;left:50%;top:50%;width:6px;height:6px;margin:-3px;border-radius:50%;background:#fff"></div></div>
+<video id="camv" playsinline muted autoplay></video>
+<div id="hud">
+<img id="ghost" alt="">
+<svg id="compass" viewBox="-40 -40 80 80">
+  <circle r="37" fill="rgba(10,14,16,.35)" stroke="rgba(255,255,255,.55)" stroke-width="1.5"/>
+  <g id="rose" style="transition:transform .15s linear">
+    <g stroke="rgba(255,255,255,.5)" stroke-width="1.2">
+      <line y1="-37" y2="-31"/><line y1="31" y2="37"/><line x1="-37" x2="-31"/><line x1="31" x2="37"/>
+    </g>
+    <text y="-22" text-anchor="middle" dominant-baseline="middle" font-size="11" font-weight="800" fill="#ff5a5a">N</text>
+    <text y="23" text-anchor="middle" dominant-baseline="middle" font-size="9" fill="rgba(255,255,255,.75)">S</text>
+    <text x="23" text-anchor="middle" dominant-baseline="middle" font-size="9" fill="rgba(255,255,255,.75)">E</text>
+    <text x="-23" text-anchor="middle" dominant-baseline="middle" font-size="9" fill="rgba(255,255,255,.75)">W</text>
+  </g>
+  <g id="needle" style="transition:transform .12s linear;display:none">
+    <path d="M0,-27 L7,4 L0,0 L-7,4 Z" fill="#b3001b" fill-opacity=".9" stroke="#ffd60a" stroke-width="1.2"/>
+  </g>
+  <circle r="3" fill="#ffd60a"/>
+</svg>
+<div id="turnL" class="turn"><span>‹</span></div><div id="turnR" class="turn"><span>›</span></div><div id="turnBack">↶ Turn around</div>
+  <div class="card" id="top" style="padding:9px 12px">
+    <div class="row" style="justify-content:space-between;flex-wrap:nowrap">
+      <b style="font-size:15px">Namma Space AR <span class="pill" id="room">loading…</span> <span class="pill" style="opacity:.7">v50</span></b>
+      <span class="row" style="gap:6px;flex-wrap:nowrap"><button id="menuBtn" class="sm" style="display:none">Menu</button><button id="exit" class="sm" disabled style="display:none">Exit</button></span>
+    </div>
+    <div id="msg" class="mut" style="margin-top:4px">Loading the room…</div>
+  </div>
+  <div class="card" id="bottom" style="padding:10px 12px">
+    <!-- step 1: start -->
+    <div id="pStart" class="row"><button class="primary big" id="enter">Start AR</button></div>
+    <div id="pClip" style="display:none;margin-top:8px">
+      <a id="clipBtn" class="primary big" style="display:block;text-align:center;text-decoration:none;padding:12px 16px;border-radius:10px;background:var(--acc);color:#06231f;font-weight:800">📱 Open full AR (App Clip)</a>
+      <div class="mut" style="font-size:12px;margin-top:6px">Opens this page in an App Clip with real AR tracking: nothing to install.</div>
+    </div>
+    <div id="camNote" class="mut" style="display:none;margin-top:6px;font-size:12px"></div>
+    <div id="diag" class="mut" style="display:none;margin-top:6px;font-size:11px;word-break:break-all"></div>
+    <!-- step 2: align -->
+    <div id="pAlign" style="display:none">
+      <div class="seg" id="alignTabs"><button id="tabPhoto">📷 Match a photo</button><button id="tabQuick">📍 Quick align</button></div>
+      <div id="photoAlign" style="display:none">
+        <div id="views"></div>
+        <div class="row" style="margin-bottom:8px"><button class="primary" id="match" disabled>Match this photo</button><button class="sm" id="fade">Fade photo</button></div>
+      </div>
+      <div id="quickAlign" style="display:none">
+        <div class="row" style="margin-bottom:8px"><button class="primary" id="align" disabled>Align here</button></div>
+      </div>
+      <div class="row">
+        <span id="rot" class="row" style="gap:5px">
+          <button class="sm" data-r="-10" disabled>⟲10°</button><button class="sm" data-r="-2" disabled>⟲2°</button>
+          <button class="sm" data-r="2" disabled>2°⟳</button><button class="sm" data-r="10" disabled>10°⟳</button><button class="sm" data-r="180" disabled>180°</button>
+        </span></div>
+      <div class="row" style="margin-top:8px"><button class="primary" id="ok" disabled>✓ Labels are on the objects</button></div>
+    </div>
+    <!-- step 3: choose -->
+    <div id="pMenu" style="display:none">
+      <div class="row"><button class="primary big" data-mode="nav">🧭 Navigate</button><button class="primary big" data-mode="esc">🧩 Escape room</button></div>
+      <div class="row" style="margin-top:8px"><button class="sm" id="realign">Re-align</button></div>
+    </div>
+    <!-- step 4: play -->
+    <div id="pPlay" style="display:none">
+      <div class="row" style="align-items:flex-start;flex-wrap:nowrap">
+        <canvas id="mini" width="200" height="200" style="width:84px;height:84px;border-radius:9px;flex:none;display:none"></canvas>
+        <div style="flex:1;min-width:0">
+          <div id="navbox"><select id="dest" style="width:100%"></select><div id="dist" style="margin-top:6px">–</div><div id="arrived">You have arrived</div></div>
+          <select id="here" style="width:100%;margin-top:6px;font-size:13px;padding:6px 8px"></select>
+          <button id="occBtn" style="display:none;width:100%;margin-top:6px;font-size:13px;padding:6px 8px">🧱 Walls hide arrows: on</button>
+          <div id="escbox" style="display:none">
+            <div class="row" style="justify-content:space-between"><b id="escprog" style="color:var(--gold)">Piece 1 of 6</b><span id="esctime" class="pill">00:00</span></div>
+            <div id="riddle" style="font-size:15px;margin:4px 0 2px"></div>
+            <div id="warm" class="mut" style="font-weight:700"></div>
+            <div class="row" style="margin-top:6px"><button class="sm" id="hint">Hint</button><button class="primary" id="collect" disabled>Collect piece</button></div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div style="display:none"><select id="mode"><option value="nav">nav</option><option value="esc">esc</option></select>
+      <button id="markA" disabled></button><button id="markB" disabled></button><button id="mirror"></button><span id="navpick"></span><div id="dbg"></div></div>
+  </div>
+</div>
+
+<!-- Variant Launch: runs this WebXR page on iPhone through an App Clip (Android uses Chrome's own WebXR) -->
+<script>window.__err = []; addEventListener("error", e => window.__err.push((e.message || "load error") + (e.filename ? " @" + e.filename.split("/").pop() + ":" + e.lineno : "")), true);</script>
+<script src="https://launchar.app/sdk/v1?key=YOUR_VARIANT_LAUNCH_KEY&redirect=true" onload="window.__vl='loaded'" onerror="window.__vl='blocked'"></script>
+<script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/" } }</script>
+<script type="module">
+import * as THREE from 'three';
+import { makeLevels } from './levels.js';
+
+const $ = id => document.getElementById(id);
+const ROOM_URL = new URLSearchParams(location.search).get('room') || 'ar/peacock.json';
+const IOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+let R, G, W, H, free, clear;          // room data, grid info, walkable mask, distance-to-wall (cells)
+let ML = null, AREF = 0;              // walk levels from the mesh (floors above floors) and the floor height you are on
+
+// ---------------------------------------------------------------- room + walk grid
+/* A ROUTE YOU WALK, not one from the scan: ?route=6,R,4d1.5,L45,3@Speaker,5@Fire exit
+   numbers = metres straight ahead; 'd1.5' / 'u1.5' after a number = that stretch goes down / up 1.5 m (aisle steps, stairs);
+   R / L = turn 90 (R30, L45 for other angles); '@Name' = a place to go to at the end of that stretch.
+   Optional: &to=Name (name of the very end), &w=1.0 (corridor width in m). Routes, arrows and rerouting stay inside the
+   corridor, so they only go where you walked it. Quick align at the start, facing along the first stretch. */
+function routeRoom(spec) {
+  const q = new URLSearchParams(location.search), half = Math.max(.3, +(q.get('w') || 1)) / 2;
+  let h = 0, x = 0, z = 0, y = 0; const pts = [[0, 0, 0]], stops = [];
+  for (const raw of spec.split(',')) {
+    const t = raw.trim(); if (!t) continue;
+    const turn = /^([RLrl])(\d*\.?\d*)$/.exec(t);
+    if (turn) { const deg = +(turn[2] || 90); h += (turn[1].toUpperCase() === 'R' ? -1 : 1) * deg * Math.PI / 180; continue; }
+    const m = /^(\d*\.?\d+)\s*(?:([dDuU])(\d*\.?\d+))?\s*(?:@(.+))?$/.exec(t);
+    if (!m) continue;
+    const d = +m[1]; if (m[2]) y += (m[2].toLowerCase() === 'd' ? -1 : 1) * +m[3];
+    x += Math.sin(h) * d; z += Math.cos(h) * d; pts.push([x, z, y]);
+    if (m[4]) stops.push({ name: m[4].trim(), x, z, fy: y });
+  }
+  const xs = pts.map(p => p[0]), zs = pts.map(p => p[1]), pad = 2, res = .1;
+  const x0 = Math.min(...xs) - pad, z0 = Math.min(...zs) - pad, w = Math.ceil((Math.max(...xs) + pad - x0) / res), hh = Math.ceil((Math.max(...zs) + pad - z0) / res);
+  const blocked = new Uint8Array(w * hh).fill(1), ground = new Float32Array(w * hh);
+  for (let i = 0; i < hh; i++) for (let j = 0; j < w; j++) {
+    const px = x0 + (j + .5) * res, pz = z0 + (i + .5) * res; let best = 1e9, gy = 0;
+    for (let k = 1; k < pts.length; k++) {
+      const [ax, az, ay] = pts[k - 1], [bx, bz, by] = pts[k], vx = bx - ax, vz = bz - az, L2 = vx * vx + vz * vz || 1;
+      const f = Math.max(0, Math.min(1, ((px - ax) * vx + (pz - az) * vz) / L2)), dd = Math.hypot(px - ax - f * vx, pz - az - f * vz);
+      if (dd < best) { best = dd; gy = ay + (by - ay) * f; }          // the floor height along the stretch (a slope on steps)
+    }
+    if (best <= half) { blocked[i * w + j] = 0; ground[i * w + j] = gy; }
+  }
+  let rle = '', cur = blocked[0], n = 0;
+  for (let i = 0; i < blocked.length; i++) { if (blocked[i] === cur) n++; else { rle += cur + '' + n + ','; cur = blocked[i]; n = 1; } }
+  rle += cur + '' + n + ',';
+  const end = pts[pts.length - 1], pois = stops.map(s => ({ name: s.name, cat: 'Place', x: s.x, z: s.z, fy: s.fy, y: s.fy + 1.2 }));
+  if (!stops.length || Math.hypot(stops[stops.length - 1].x - end[0], stops[stops.length - 1].z - end[1]) > .3)
+    pois.push({ name: q.get('to') || 'Destination', cat: 'Place', x: end[0], z: end[1], fy: end[2], y: end[2] + 1.2 });
+  pois.push({ name: 'Start', cat: 'Place', x: 0, z: 0, fy: 0, y: 1.2 });
+  const plan = routePlan(pts, stops, half, q.get('to') || 'Destination');
+  return { walked: true, name: q.get('name') || 'Auditorium', dims: { w: w * res, d: hh * res, h: 3 }, plan,
+    grid: { res, x0, z0, w, h: hh, rle, ground: Array.from(ground, v => Math.round(v * 1000) / 1000) },
+    start: { x: 0, z: 0, heading_deg: 0, say: 'Stand at the start of the route, facing along its first stretch' },
+    box: { x0, x1: x0 + w * res, z0, z1: z0 + hh * res }, pois, views: [] };
+}
+function routePlan(pts, stops, half, endName) {
+  /* a floor map for the walked route: the aisle with seat blocks either side, the front walkway, the stage beyond it,
+     every stop labelled, and START with an arrow down the aisle. Drawn in route coordinates, so the mini map's
+     'you are here' arrow and route line sit on it. */
+  const xs = pts.map(p => p[0]), zs = pts.map(p => p[1]), cx = (Math.min(...xs) + Math.max(...xs)) / 2, cz = (Math.min(...zs) + Math.max(...zs)) / 2;
+  const size = Math.max(Math.max(...xs) - Math.min(...xs), Math.max(...zs) - Math.min(...zs)) + 9, N = 600;
+  const c = document.createElement('canvas'); c.width = c.height = N; const x = c.getContext('2d');
+  const u = (px, pz) => [N - ((px - cx) / size + .5) * N, N - ((pz - cz) / size + .5) * N], m = N / size;   // turned 180: you walk up the map
+  x.fillStyle = '#0b2226'; x.fillRect(0, 0, N, N);
+  const [a0, a1] = [pts[0], pts[1] || pts[0]], dx = a1[0] - a0[0], dz = a1[1] - a0[1], L = Math.hypot(dx, dz) || 1, fx = dx / L, fz = dz / L, sx = fz, sz = -fx;
+  const quad = (pp, fill) => { x.fillStyle = fill; x.beginPath(); pp.forEach((q, i) => { const [a, b] = u(q[0], q[1]); i ? x.lineTo(a, b) : x.moveTo(a, b); }); x.closePath(); x.fill(); };
+  const P = (t, o) => [a0[0] + fx * t + sx * o, a0[1] + fz * t + sz * o];
+  // &seats=R / L: seats only on that side of the aisle (a side aisle along a wall), the other side drawn as the wall
+  const sq = (new URLSearchParams(location.search).get('seats') || 'both').toUpperCase(), sides = sq === 'R' ? [-1] : sq === 'L' ? [1] : [1, -1];
+  if (sides.length === 1) { const o = -sides[0] * (half + .15); const [a, b] = u(...P(-.5, o)), [c2, d2] = u(...P(L + half + .4, o));
+    x.strokeStyle = '#c9d6d8'; x.lineWidth = 7; x.beginPath(); x.moveTo(a, b); x.lineTo(c2, d2); x.stroke(); }
+  for (const sgn of sides) {                         // seat blocks beside the first stretch (the aisle), rows drawn as lines
+    quad([P(0, sgn * (half + .25)), P(L - 1.2, sgn * (half + .25)), P(L - 1.2, sgn * (half + 5)), P(0, sgn * (half + 5))], '#1d4a52');
+    x.strokeStyle = 'rgba(160,210,220,.35)'; x.lineWidth = 1.5;
+    for (let t = .5; t < L - 1.2; t += .9) { const [a, b] = u(...P(t, sgn * (half + .25))), [c2, d2] = u(...P(t, sgn * (half + 5))); x.beginPath(); x.moveTo(a, b); x.lineTo(c2, d2); x.stroke(); }
+  }
+  quad([P(L + half + .6, -12), P(L + half + .6, 12), P(L + half + 4, 12), P(L + half + 4, -12)], '#3a3325');     // stage
+  x.fillStyle = '#e8d7b0'; x.font = 'bold 22px system-ui'; x.textAlign = 'center';
+  { const [a, b] = u(...P(L + half + 2.3, 0)); x.fillText('STAGE', a, b + 8); }
+  x.fillStyle = '#9fd3dc'; x.font = '16px system-ui';
+  for (const sgn of sides) { const [a, b] = u(...P(L * .5, sgn * (half + 2.6))); x.fillText('seats', a, b); }
+  x.strokeStyle = 'rgba(127,224,160,.9)'; x.lineWidth = Math.max(6, 2 * half * m * .8); x.lineCap = 'round'; x.lineJoin = 'round';   // the walkable route
+  x.beginPath(); pts.forEach((q, i) => { const [a, b] = u(q[0], q[1]); i ? x.lineTo(a, b) : x.moveTo(a, b); }); x.stroke();
+  x.fillStyle = '#9fd3dc'; x.font = 'bold 15px system-ui';
+  { const [a, b] = u(...P(L * .5, 0)); x.save(); x.translate(a, b); x.rotate(Math.atan2(u(...P(1, 0))[1] - u(...P(0, 0))[1], u(...P(1, 0))[0] - u(...P(0, 0))[0])); x.fillStyle = '#0b2226'; x.fillText('AISLE (steps down)', 0, 5); x.restore(); }
+  const dot = (px, pz, col, label) => { const [a, b] = u(px, pz); x.fillStyle = col; x.beginPath(); x.arc(a, b, 11, 0, 7); x.fill();
+    x.fillStyle = '#fff'; x.font = 'bold 17px system-ui'; x.textAlign = 'center'; x.fillText(label, a, b - 18); };
+  stops.forEach(sp => dot(sp.x, sp.z, '#ff3b3b', sp.name));
+  const e = pts[pts.length - 1]; if (!stops.length || Math.hypot(stops[stops.length - 1].x - e[0], stops[stops.length - 1].z - e[1]) > .3) dot(e[0], e[1], '#ff3b3b', endName);
+  { const [a, b] = u(0, 0), [c2, d2] = u(fx * 1.6, fz * 1.6); x.strokeStyle = '#f2c14e'; x.fillStyle = '#f2c14e'; x.lineWidth = 5;     // START + facing arrow
+    x.beginPath(); x.moveTo(a, b); x.lineTo(c2, d2); x.stroke(); const ang = Math.atan2(d2 - b, c2 - a);
+    x.beginPath(); x.moveTo(c2 + Math.cos(ang) * 10, d2 + Math.sin(ang) * 10); x.lineTo(c2 + Math.cos(ang + 2.5) * 14, d2 + Math.sin(ang + 2.5) * 14); x.lineTo(c2 + Math.cos(ang - 2.5) * 14, d2 + Math.sin(ang - 2.5) * 14); x.fill();
+    x.beginPath(); x.arc(a, b, 12, 0, 7); x.fill(); x.fillStyle = '#f2c14e'; x.font = 'bold 18px system-ui'; x.fillText('START', a, b - 20); }
+  return { img: c.toDataURL('image/png'), size, cx, cz };
+}
+async function loadRoom() {
+  const RS = new URLSearchParams(location.search).get('route');
+  R = RS ? routeRoom(RS) : await (await fetch(ROOM_URL, { cache: 'no-store' })).json(); window.__R = R;
+  G = R.grid; W = G.w; H = G.h; free = new Uint8Array(W * H);
+  ML = G.K ? makeLevels(G) : null;
+  if (ML) { const g0 = ML.ground(R.start.x, R.start.z, -1e3); AREF = g0 === null ? 0 : g0; }
+  if (R.occ) loadOccluder(R.occ);
+  let k = 0;
+  for (const tok of G.rle.split(',')) { if (!tok) continue; const v = tok[0] === '0' ? 1 : 0, n = +tok.slice(1); free.fill(v, k, k + n); k += n; }
+  // distance to the nearest blocked cell (BFS), so routes keep a little clear of furniture
+  clear = new Float32Array(W * H).fill(1e9); const q = [];
+  for (let i = 0; i < W * H; i++) if (!free[i]) { clear[i] = 0; q.push(i); }
+  for (let h = 0; h < q.length; h++) { const i = q[h], x = i % W, y = (i / W) | 0;
+    for (const [dx, dy] of [[1,0],[-1,0],[0,1],[0,-1]]) { const nx = x + dx, ny = y + dy; if (nx < 0 || ny < 0 || nx >= W || ny >= H) continue;
+      const j = ny * W + nx; if (clear[j] > clear[i] + 1) { clear[j] = clear[i] + 1; q.push(j); } } }
+  computeReach();
+  if (R.plan && R.plan.img) { planImg.onload = () => { drawRoute && drawRoute(); drawMini(); }; planImg.src = R.plan.img; }
+  $('room').textContent = R.name;
+  const sel = $('dest');
+  R.pois.slice().sort((a, b) => a.name.localeCompare(b.name)).forEach(p => sel.add(new Option(p.name, R.pois.indexOf(p))));
+}
+let reach = null;                       // cells you can walk to from the door: targets must be in here
+function computeReach() {
+  reach = new Uint8Array(W * H); const s0 = nearestFreeAny(R.start.x, R.start.z); if (!s0) return;
+  const q = [s0[1] * W + s0[0]]; reach[q[0]] = 1;
+  for (let h = 0; h < q.length; h++) { const i = q[h], x = i % W, y = (i / W) | 0;
+    for (const [dx, dy] of [[1,0],[-1,0],[0,1],[0,-1]]) { const nx = x + dx, ny = y + dy, j = ny * W + nx;
+      if (isFree(nx, ny) && !reach[j]) { reach[j] = 1; q.push(j); } } }
+}
+const toCell = (x, z) => [Math.floor((x - G.x0) / G.res), Math.floor((z - G.z0) / G.res)];
+const toXZ = (cx, cy) => [G.x0 + (cx + .5) * G.res, G.z0 + (cy + .5) * G.res];
+const isFree = (cx, cy) => cx >= 0 && cy >= 0 && cx < W && cy < H && free[cy * W + cx] === 1;
+function nearestFreeAny(x, z) { return nearestFree(x, z, true); }
+function nearestFree(x, z, any = false) {
+  const [cx, cy] = toCell(x, z); let best = null, bd = 1e9;
+  for (let r = 0; r < 30 && !best; r++) for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) {
+    if (Math.max(Math.abs(dx), Math.abs(dy)) !== r || !isFree(cx + dx, cy + dy)) continue;
+    if (!any && reach && !reach[(cy + dy) * W + cx + dx]) continue;     // skip pockets behind furniture
+    const d = dx * dx + dy * dy; if (d < bd) { bd = d; best = [cx + dx, cy + dy]; } }
+  return best;
+}
+// A* on the 10 cm grid, 8 directions, octile distance, small penalty close to furniture
+function astar(a, b) {
+  const N = W * H, g = new Float32Array(N).fill(Infinity), from = new Int32Array(N).fill(-1), done = new Uint8Array(N);
+  const s = a[1] * W + a[0], t = b[1] * W + b[0]; g[s] = 0;
+  const heap = [[0, s]], push = (f, i) => { heap.push([f, i]); let c = heap.length - 1; while (c > 0) { const p = (c - 1) >> 1; if (heap[p][0] <= heap[c][0]) break; [heap[p], heap[c]] = [heap[c], heap[p]]; c = p; } };
+  const pop = () => { const top = heap[0], last = heap.pop(); if (heap.length) { heap[0] = last; let c = 0; for (;;) { const l = 2 * c + 1, r = l + 1; let m = c; if (l < heap.length && heap[l][0] < heap[m][0]) m = l; if (r < heap.length && heap[r][0] < heap[m][0]) m = r; if (m === c) break; [heap[m], heap[c]] = [heap[c], heap[m]]; c = m; } } return top; };
+  const hx = i => { const dx = Math.abs(i % W - b[0]), dy = Math.abs(((i / W) | 0) - b[1]); return Math.max(dx, dy) + .4142 * Math.min(dx, dy); };
+  while (heap.length) {
+    const [, i] = pop(); if (done[i]) continue; done[i] = 1; if (i === t) break;
+    const x = i % W, y = (i / W) | 0;
+    for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+      if (!dx && !dy) continue; const nx = x + dx, ny = y + dy; if (!isFree(nx, ny)) continue;
+      if (dx && dy && (!isFree(x + dx, y) || !isFree(x, y + dy))) continue;     // no corner cutting
+      const j = ny * W + nx, pen = clear[j] < 3 ? (3 - clear[j]) * .6 : 0;
+      const ng = g[i] + (dx && dy ? 1.4142 : 1) + pen;
+      if (ng < g[j]) { g[j] = ng; from[j] = i; push(ng + hx(j), j); }
+    }
+  }
+  if (from[t] < 0 && s !== t) return null;
+  const cells = []; for (let i = t; i >= 0; i = from[i]) { cells.push([i % W, (i / W) | 0]); if (i === s) break; }
+  return smooth(cells.reverse());
+}
+function lineFree(a, b) {               // grid line of sight
+  const n = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) * 3);
+  for (let k = 0; k <= n; k++) { const x = Math.round(a[0] + (b[0] - a[0]) * k / n), y = Math.round(a[1] + (b[1] - a[1]) * k / n);
+    if (!isFree(x, y) || clear[y * W + x] < 2) return false; }
+  return true;
+}
+function smooth(c) {                   // string-pulling: keep only the corners we need
+  if (c.length < 3) return c.map(p => toXZ(...p));
+  const out = [c[0]]; let i = 0;
+  while (i < c.length - 1) { let j = c.length - 1; while (j > i + 1 && !lineFree(c[i], c[j])) j--; out.push(c[j]); i = j; }
+  return out.map(p => toXZ(...p));
+}
+const plen = P => P.reduce((s, p, i) => i ? s + Math.hypot(p[0] - P[i - 1][0], p[1] - P[i - 1][1]) : 0, 0);
+function closestOnPath(P, x, z) {      // distance to the route and distance left along it
+  let best = { d: 1e9, left: 0 }, run = 0, total = plen(P);
+  for (let i = 1; i < P.length; i++) {
+    const [ax, az] = P[i - 1], [bx, bz] = P[i], L = Math.hypot(bx - ax, bz - az) || 1e-6;
+    const t = Math.max(0, Math.min(1, ((x - ax) * (bx - ax) + (z - az) * (bz - az)) / (L * L)));
+    const px = ax + t * (bx - ax), pz = az + t * (bz - az), d = Math.hypot(x - px, z - pz);
+    if (d < best.d) best = { d, left: total - run - t * L };
+    run += L;
+  }
+  return best;
+}
+
+// ---------------------------------------------------------------- navigation state (model coordinates, metres)
+let user = null, path = null, dest = null, arrivedAt = 0, userHead = 0, lastReroute = 0;
+// Mirror: if the scan came out as a mirror image of the real room (left and right swapped), turn this on and align again
+let MIR = new URLSearchParams(location.search).get('mirror') === '1';
+const mz = z => MIR ? -z : z;
+function route(from, target) {
+  dest = target || (ESC ? escTarget() : R.pois[+$('dest').value]);
+  if (ML) {                              // floors above floors: route over (cell, level), each point carries its floor height
+    path = ML.astar(from[0], from[1], AREF, dest.x, dest.z, dest.fy !== undefined ? dest.fy : (dest.y || 1) - 0.9);
+    if (path) path[0] = [from[0], from[1], path[0][2]];
+  } else {
+    const a = nearestFree(from[0], from[1]), b = nearestFree(dest.x, dest.z);
+    path = a && b ? astar(a, b) : null;
+    if (path) { path[0] = [from[0], from[1]]; }
+  }
+  arrivedAt = 0; $('arrived').style.display = 'none';
+  drawRoute && drawRoute();
+}
+function updateHUD() {
+  if (ESC) return escapeTick();
+  if (!path || !user) { $('dist').innerHTML = '–'; return; }
+  const c = closestOnPath(path, user[0], user[1]);
+  if (c.d > 0.8 && performance.now() - lastReroute > 1000) {
+    lastReroute = performance.now(); route(user); if (aligned) rebuildArrows();
+    $('msg').textContent = 'Off the route: new route'; return updateHUD();
+  }
+  const left = Math.max(0, c.left + c.d);
+  $('dist').innerHTML = left < 0.6 ? '0 m' : `${left.toFixed(1)} m <small>to ${dest.name} · ~${Math.max(1, Math.round(left / 1.0))} s</small>`;
+  if (left < 0.6 && !arrivedAt) { arrivedAt = performance.now(); $('arrived').style.display = 'block'; navigator.vibrate && navigator.vibrate(120); }
+}
+
+// ---------------------------------------------------------------- AR (WebXR)
+const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, stencil: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5)); renderer.xr.enabled = true; renderer.xr.setFramebufferScaleFactor(0.8);
+renderer.domElement.style.cssText = 'position:fixed;inset:0;width:100%;height:100%'; document.body.prepend(renderer.domElement);
+const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(60, 1, 0.02, 50);
+scene.add(new THREE.HemisphereLight(0xffffff, 0x334444, 2));
+const world = new THREE.Group(); world.visible = false; scene.add(world);      // the room's coordinates, placed onto the real floor
+const reticle = new THREE.Mesh(new THREE.RingGeometry(0.09, 0.12, 32).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x3fd7b0 }));
+reticle.matrixAutoUpdate = false; reticle.visible = false; scene.add(reticle);
+const arrowGeo = (() => { const s = new THREE.Shape(); s.moveTo(0, .16); s.lineTo(.12, -.02); s.lineTo(.05, -.02); s.lineTo(.05, -.14); s.lineTo(-.05, -.14); s.lineTo(-.05, -.02); s.lineTo(-.12, -.02); s.lineTo(0, .16);
+  return new THREE.ShapeGeometry(s).rotateX(-Math.PI / 2); })();
+const arrowMat = new THREE.MeshBasicMaterial({ color: 0x3fd7b0, transparent: true, opacity: .92, side: THREE.DoubleSide, depthTest: false });
+const pin = new THREE.Group();                                  // the destination: a soft golden glow on the object itself
+const destGlowTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d'), g = x.createRadialGradient(64, 64, 0, 64, 64, 64);
+  g.addColorStop(0, 'rgba(247,195,70,.28)'); g.addColorStop(.3, 'rgba(247,195,70,.5)'); g.addColorStop(.55, 'rgba(247,195,70,.22)'); g.addColorStop(1, 'rgba(247,195,70,0)');
+  x.fillStyle = g; x.fillRect(0, 0, 128, 128); return new THREE.CanvasTexture(c); })();
+const destGlow = new THREE.Sprite(new THREE.SpriteMaterial({ map: destGlowTex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: .55, depthTest: false }));
+destGlow.scale.set(.9, .9, 1); destGlow.renderOrder = 2; pin.add(destGlow); world.add(pin);   // under the labels (3): the tag text stays crisp, the halo shines around it
+const ring = { scale: { setScalar() {} }, material: {} };      // (old pulse ring, gone)
+const arrows = new THREE.Group(); world.add(arrows);
+let CAM = false;                         // camera mode: no WebXR, back camera + compass/gyro + step counting
+// occlusion: an invisible copy of the room's walls and furniture (from the mesh). It writes depth only, so the route
+// and the arrows disappear behind real walls and furniture instead of floating through them
+const occ = new THREE.Group(); occ.renderOrder = -1; world.add(occ); let occOn = true;
+async function loadOccluder(url) {
+  try {
+    const { PLYLoader } = await import('three/addons/loaders/PLYLoader.js');
+    const g = await new PLYLoader().loadAsync(url);
+    if (MIR) { const a = g.getAttribute('position'); for (let i = 0; i < a.count; i++) a.setZ(i, -a.getZ(i)); a.needsUpdate = true; }
+    const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ colorWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: 2, polygonOffsetUnits: 2 }));
+    m.renderOrder = -1; occ.add(m); setOcc(true); $('occBtn').style.display = '';
+  } catch (e) { console.warn('no occlusion mesh', e); }
+}
+function setOcc(on) {
+  occOn = on; occ.visible = on;
+  bandMat.depthTest = on; bandMat.needsUpdate = true;
+  arrows.children.forEach(m => { if (m.material !== bandMat) { m.material.depthTest = on; m.material.needsUpdate = true; } });
+  const b = $('occBtn'); if (b) b.textContent = on ? '🧱 Walls hide arrows: on' : '🧱 Walls hide arrows: off';
+}
+let floorY = 0, theta = 0;
+// stairs / tiered floors: the walls map may carry a floor height per cell (true room coords)
+function groundAt(x, z, ref) {
+  if (ML) { const r = ref !== undefined ? ref : AREF, g = ML.ground(x, z, r); return g === null ? r : g; }
+  if (!G || !G.ground) return 0;
+  const j = Math.max(0, Math.min(W - 1, Math.floor((x - G.x0) / G.res))), i = Math.max(0, Math.min(H - 1, Math.floor((z - G.z0) / G.res)));
+  return G.ground[i * W + j] || 0;
+}
+// ---- the route's look: crime-scene tape on the floor, blood-spatter arrows on it, a little ghost leading the way
+const tapeTex = (() => {                  // translucent light/dark green checkered trail: 8 squares x 2 per 1.12 m, thin bright edges
+  const c = document.createElement('canvas'); c.width = 512; c.height = 128; const x = c.getContext('2d');
+  for (let i = 0; i < 8; i++) for (let j = 0; j < 2; j++) { x.fillStyle = (i + j) % 2 ? '#0f6b3a' : '#7fe0a0'; x.fillRect(i * 64, j * 64, 64, 64); }
+  x.fillStyle = 'rgba(255,255,255,.85)'; x.fillRect(0, 0, 512, 4); x.fillRect(0, 124, 512, 4);
+  const tx = new THREE.CanvasTexture(c); tx.wrapS = THREE.RepeatWrapping; tx.colorSpace = THREE.SRGBColorSpace; tx.anisotropy = 8; tx.magFilter = THREE.NearestFilter; return tx;
+})();
+const bloodTex = (() => {                 // a clean bold red chevron pointing up, dark rim so it reads on the green trail
+  const c = document.createElement('canvas'); c.width = c.height = 256; const x = c.getContext('2d');
+  x.lineCap = 'round'; x.lineJoin = 'round';
+  x.strokeStyle = 'rgba(40,0,0,.65)'; x.lineWidth = 52; x.beginPath(); x.moveTo(54, 176); x.lineTo(128, 74); x.lineTo(202, 176); x.stroke();
+  const g = x.createLinearGradient(0, 70, 0, 190); g.addColorStop(0, '#ff3b3b'); g.addColorStop(1, '#d10f1f');
+  x.strokeStyle = g; x.lineWidth = 38; x.beginPath(); x.moveTo(54, 176); x.lineTo(128, 74); x.lineTo(202, 176); x.stroke();
+  const tx = new THREE.CanvasTexture(c); tx.colorSpace = THREE.SRGBColorSpace; return tx;
+})();
+const bloodGeo = new THREE.PlaneGeometry(.3, .3).rotateX(-Math.PI / 2).rotateY(Math.PI);   // arrow tip along +z
+const ghostTex = (() => {                 // a small cute ghost: round head, wavy hem, big eyes, pink cheeks
+  const c = document.createElement('canvas'); c.width = c.height = 256; const x = c.getContext('2d');
+  const gl = x.createRadialGradient(128, 118, 20, 128, 118, 125); gl.addColorStop(0, 'rgba(200,235,255,.35)'); gl.addColorStop(1, 'rgba(200,235,255,0)');
+  x.fillStyle = gl; x.fillRect(0, 0, 256, 256);
+  x.beginPath(); x.moveTo(62, 200); x.lineTo(62, 112); x.arc(128, 112, 66, Math.PI, 0); x.lineTo(194, 200);
+  for (let k = 0; k < 4; k++) { const x0 = 194 - k * 33; x.quadraticCurveTo(x0 - 8, 222, x0 - 16.5, 200); x.quadraticCurveTo(x0 - 25, 180, x0 - 33, 200); }
+  x.closePath();
+  const body = x.createLinearGradient(0, 46, 0, 210); body.addColorStop(0, 'rgba(255,255,255,.96)'); body.addColorStop(1, 'rgba(226,240,255,.82)');
+  x.fillStyle = body; x.fill(); x.lineWidth = 3; x.strokeStyle = 'rgba(160,200,230,.8)'; x.stroke();
+  x.save(); x.translate(184, 138); x.rotate(-0.55); x.beginPath(); x.ellipse(24, 0, 26, 11, 0, 0, 7);   // a little arm pointing the way
+  x.fillStyle = 'rgba(255,255,255,.93)'; x.fill(); x.stroke(); x.restore();
+  x.fillStyle = '#1b1b2a'; for (const ex of [104, 152]) { x.beginPath(); x.ellipse(ex, 112, 9, 13, 0, 0, 7); x.fill(); }
+  x.fillStyle = '#fff'; for (const ex of [107, 155]) { x.beginPath(); x.arc(ex, 106, 3.5, 0, 7); x.fill(); }
+  x.fillStyle = 'rgba(255,140,170,.55)'; for (const ex of [88, 168]) { x.beginPath(); x.ellipse(ex, 134, 10, 6, 0, 0, 7); x.fill(); }
+  x.strokeStyle = '#1b1b2a'; x.lineWidth = 3; x.lineCap = 'round'; x.beginPath(); x.arc(128, 132, 9, .15 * Math.PI, .85 * Math.PI); x.stroke();
+  const tx = new THREE.CanvasTexture(c); tx.colorSpace = THREE.SRGBColorSpace; return tx;
+})();
+const guide = new THREE.Sprite(new THREE.SpriteMaterial({ map: ghostTex, transparent: true, opacity: .72, depthWrite: false, depthTest: false }));
+guide.scale.set(.34, .34, 1); guide.renderOrder = 5; guide.visible = false; world.add(guide);
+const _gp = new THREE.Vector3(), _gq = new THREE.Vector3();
+function moveGuide(t) {                   // the ghost floats just above the tape ~1.2 m ahead of you, facing you, arm pointing the way
+  const tr = arrows.userData.track;
+  if (!arrows.visible || !tr || tr.length < 2 || !user) { guide.visible = false; return; }
+  const L = tr[tr.length - 1].s, c = closestOnPath(path, user[0], user[1]), sUser = Math.max(0, plen(path) - c.left);
+  const sg = Math.min(L, sUser + 1.2); let j = 0; while (j < tr.length - 2 && tr[j + 1].s < sg) j++;
+  const a = tr[j], b = tr[j + 1], f = Math.min(1, Math.max(0, (sg - a.s) / ((b.s - a.s) || 1)));
+  guide.position.set(a.x + (b.x - a.x) * f, a.y + (b.y - a.y) * f + .42 + Math.sin(t / 380) * .05, a.z + (b.z - a.z) * f);   // on the tape, hovering
+  // which way is the route going on screen from the ghost? point the arm that way (mirror the sprite)
+  const cam = renderer.xr.isPresenting ? renderer.xr.getCamera() : camera;
+  const k2 = Math.min(tr.length - 1, j + 5); _gp.copy(guide.position); _gq.set(tr[k2].x, guide.position.y, tr[k2].z);
+  world.localToWorld(_gp).project(cam); world.localToWorld(_gq).project(cam);
+  const dir = (_gq.x - _gp.x) || 1, flip = sg >= L - .05 ? 1 : Math.sign(dir);
+  const sq = 1 + Math.sin(t / 380) * .04; guide.scale.set(flip * .36 / sq, .36 * sq, 1); guide.material.opacity = .64 + Math.sin(t / 700) * .08;
+  guide.visible = true;
+}
+const bandMat = new THREE.MeshBasicMaterial({ color: 0xffffff, map: tapeTex, vertexColors: true, transparent: true, opacity: .38, side: THREE.DoubleSide, depthTest: false, depthWrite: false,
+  stencilWrite: true, stencilRef: 1, stencilFunc: THREE.NotEqualStencilFunc, stencilZPass: THREE.ReplaceStencilOp });   // each pixel painted once: no dark seams where the band folds at a corner
+const CHEV_GAP = .5, CHEV_SPEED = .45;                          // metres apart, metres per second
+function moveChevrons(t) {
+  const tr = arrows.userData.track; if (!tr || tr.length < 2) return;
+  const L = tr[tr.length - 1].s, off = (t / 1000 * CHEV_SPEED) % CHEV_GAP;
+  let j = 0;
+  arrows.children.forEach(m => {
+    if (m.userData.k == null) return;
+    const s = m.userData.k * CHEV_GAP + off; if (s > L) { m.visible = false; return; } m.visible = true;
+    while (j < tr.length - 2 && tr[j + 1].s < s) j++;
+    const a = tr[j], b = tr[j + 1], f = Math.min(1, Math.max(0, (s - a.s) / ((b.s - a.s) || 1)));
+    m.position.set(a.x + (b.x - a.x) * f, a.y + (b.y - a.y) * f + .008, a.z + (b.z - a.z) * f);
+    m.rotation.y = a.h;                                           // the chevron's tip points +z, i.e. along the route
+    m.material.opacity = Math.min(1, s / .35, (L - s) / .35);  // fade in at your feet and out at the end
+  });
+}
+const chevGeo = (() => { const s = new THREE.Shape(), w = .15, h = .09, t = .05;   // a "^" chevron pointing along -z
+  s.moveTo(-w, h); s.lineTo(0, -h + .02); s.lineTo(w, h); s.lineTo(w - t, h); s.lineTo(0, -h + .02 + t * 1.3); s.lineTo(-w + t, h); s.lineTo(-w, h);
+  return new THREE.ShapeGeometry(s).rotateX(-Math.PI / 2); })();
+function rebuildArrows() {
+  arrows.clear(); if (!path) return;
+  // sample the route every 10 cm in room coordinates
+  const pts = [];
+  for (let i = 1; i < path.length; i++) {
+    const [ax, az, ah] = path[i - 1], [bx, bz, bh] = path[i], L = Math.hypot(bx - ax, bz - az);
+    for (let s = 0; s < L; s += .1) pts.push([ax + (bx - ax) * s / L, az + (bz - az) * s / L, ah !== undefined && bh !== undefined ? ah + (bh - ah) * s / L : undefined]);
+  }
+  pts.push(path[path.length - 1]); if (pts.length < 2) return;
+  const pos = [], col = [], uv = [], idx = [], half = .14, track = [];
+  let acc = 0;
+  pts.forEach(([x, z, fh], k) => {
+    const [px, pz] = pts[Math.max(0, k - 3)], [nx, nz] = pts[Math.min(pts.length - 1, k + 3)], dx = nx - px, dz = mz(nz) - mz(pz), d = Math.hypot(dx, dz) || 1;
+    const ox = -dz / d * half, oz = dx / d * half, y = .012 + (fh !== undefined ? (ML ? groundAt(x, z, fh) : fh) : groundAt(x, z));   // on stairs: sit on each tread, not on a ramp through them
+    if (k) acc += Math.hypot(x - pts[k - 1][0], z - pts[k - 1][1]);
+    track.push({ x, y: y + .008, z: mz(z), s: acc, h: Math.atan2(dx, dz) });
+    const fade = Math.min(1, acc / .4, (k === pts.length - 1 ? 0 : 1));      // fade in at your feet
+    pos.push(x + ox, y, mz(z) + oz, x - ox, y, mz(z) - oz);
+    col.push(1, 1, 1, fade, 1, 1, 1, fade); uv.push(acc / 1.12, 0, acc / 1.12, 1);     // the checker tile repeats every 1.12 m
+    if (k) { const a = (k - 1) * 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
+  });
+  arrows.userData.track = track;
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 4)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx);
+  const band = new THREE.Mesh(g, bandMat); band.renderOrder = 1; arrows.add(band);
+  let n = 0;
+  const count = Math.max(1, Math.floor(acc / CHEV_GAP));         // one chevron every 50 cm; they glide along the band (see moveChevrons)
+  for (let k = 0; k < count; k++) {
+    const m = new THREE.Mesh(bloodGeo, new THREE.MeshBasicMaterial({ map: bloodTex, transparent: true, opacity: 1, depthWrite: false, depthTest: occOn && occ.children.length > 0, side: THREE.DoubleSide }));
+    m.renderOrder = 2; m.userData.k = n++; arrows.add(m);
+  }
+  moveChevrons(0);
+  const fy0 = dest.fy !== undefined ? dest.fy : 0;
+  pin.position.set(dest.x, Math.max(fy0 + .35, Math.min(dest.y || fy0 + .9, fy0 + 1.6)), mz(dest.z));
+  buildLabels();
+}
+// floating names over every object + the room's outline on the floor: if these sit on the real things, alignment is right
+const labels = new THREE.Group(); world.add(labels);
+const outline = new THREE.Group(); world.add(outline);     // gold room outline on the floor: only while aligning
+function textSprite(t, hi) {
+  const c = document.createElement('canvas'), x = c.getContext('2d'); x.font = '600 44px system-ui'; const w = x.measureText(t).width + 40;
+  c.width = w; c.height = 72; x.font = '600 44px system-ui'; x.fillStyle = hi ? 'rgba(247,195,70,.95)' : 'rgba(7,30,34,.82)';
+  x.beginPath(); x.roundRect(0, 0, w, 72, 36); x.fill(); x.fillStyle = hi ? '#06231f' : '#eef7f5'; x.fillText(t, 20, 50);
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), depthTest: false, transparent: true }));
+  sp.scale.set(w / 72 * .09, .09, 1); sp.renderOrder = 3; return sp;
+}
+function buildLabels() {
+  labels.clear();
+  for (const p of R.pois) { const sp = textSprite(p.name, p === dest); sp.position.set(p.x, Math.max(.8, Math.min(p.y || 1.2, 1.6)), mz(p.z)); labels.add(sp); }
+  const b = R.box, pts = [[b.x0, b.z0], [b.x1, b.z0], [b.x1, b.z1], [b.x0, b.z1], [b.x0, b.z0]].map(([x, z]) => new THREE.Vector3(x, .01, mz(z)));
+  outline.clear(); outline.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineBasicMaterial({ color: 0xf7c346 })));
+}
+// model -> AR: rotate the room about y by theta, then move it so the door spot lands where the user stands
+let S = 1, lastPlace = null;              // S: scale correction from the two-point alignment
+function place(th, sc, aAR, aModel) {      // put model point aModel (true room coords) onto AR point aAR, turned by th, scaled by sc
+  theta = th; S = sc; world.rotation.set(0, theta, 0); world.scale.setScalar(S);
+  const c = Math.cos(theta), s = Math.sin(theta), ax = aModel[0], az = mz(aModel[1]);
+  // the floor found under you is the floor at your spot: on stairs that spot isn't at height 0
+  world.position.set(aAR.x - S * (ax * c + az * s), floorY - S * groundAt(aModel[0], aModel[1]), aAR.z - S * (-ax * s + az * c));
+  world.visible = true; lastPlace = { theta, S, aAR: aAR.clone(), aModel };
+}
+function alignAt(camPos, camDir) {         // quick align: standing at the start spot, facing the way the map says
+  const h0 = R.start.heading_deg * Math.PI / 180, hModel = MIR ? Math.PI - h0 : h0;
+  place(Math.atan2(camDir.x, camDir.z) - hModel, 1, camPos, [R.start.x, R.start.z]);
+}
+function modelFromAR(p) {                  // inverse of place(), for the user's position
+  const dx = (p.x - world.position.x) / S, dz = (p.z - world.position.z) / S, c = Math.cos(-theta), s = Math.sin(-theta);
+  return [dx * c + dz * s, mz(-dx * s + dz * c)];
+}
+let vPos3 = null, vQuat = null, lastUI = 0, lastMini = 0;
+let session = null, hitSource = null, aligned = false, vPos = null, vDir = null, reticlePos = null, marking = false, markA = null;
+async function startAR() {
+  let step = 'checking AR support';
+  try {
+    if (!navigator.xr) {                                          // (support was checked at load; ask for the session straight away,
+                                                                  //  while the tap still counts as a user gesture)
+      if (IOS) { $('msg').innerHTML = 'AR is not available yet in this browser: the Variant Launch App Clip did not open. Open the link in <b>Safari</b> and allow the App Clip (see the check line below).'; return; }
+      return startCamMode();                                      // no WebXR here: back camera + compass + step counting
+    }
+    step = 'opening the camera';
+    stopCamera();                                                 // WebXR needs the camera to itself
+    session = await navigator.xr.requestSession('immersive-ar', { requiredFeatures: ['hit-test'], optionalFeatures: ['local-floor', 'dom-overlay'], domOverlay: { root: $('hud') } });
+    step = 'connecting the 3D view';
+    try { renderer.xr.setReferenceSpaceType('local-floor'); await renderer.xr.setSession(session); }
+    catch (e) { renderer.xr.setReferenceSpaceType('local'); await renderer.xr.setSession(session); }   // floor height comes from hit-test anyway
+    step = 'starting floor detection';
+    const viewer = await session.requestReferenceSpace('viewer'); hitSource = await session.requestHitTestSource({ space: viewer });
+  } catch (e) {
+    if (session) { try { session.end(); } catch (_) {} session = null; }
+    console.warn('WebXR failed while ' + step, e);
+    if (IOS) { $('msg').textContent = `Could not start AR while ${step}: ${e.message || e}. Send a screenshot of this.`; return; }
+    return startCamMode(`Full AR is not supported on this phone (${e.message || e}), so this is camera mode: compass + step counting.`);
+  }
+  document.documentElement.classList.add('ar'); $('preview').style.display = 'none';
+  for (const el of [document.documentElement, document.body, $('hud')]) { el.style.setProperty('background', 'transparent', 'important'); el.style.setProperty('background-color', 'transparent', 'important'); }
+  renderer.domElement.style.background = 'transparent';
+  renderer.setClearColor(0x000000, 0);                           // see-through 3D layer: the camera shows behind it
+  $('enter').disabled = true; $('exit').disabled = false; $('exit').style.display = ''; $('align').disabled = false;
+  session.addEventListener('select', () => { if (!escaped && ESC) collect(); });     // tap the screen near the piece to grab it
+  session.addEventListener('end', () => { if (!IOS) startCamera(); $('cross').style.display = 'none'; show('pStart'); $('exit').style.display = 'none'; session = null; hitSource = null; aligned = false; world.visible = false; $('enter').disabled = false; $('align').disabled = true; document.querySelectorAll('#rot button').forEach(b => b.disabled = true); lastPlace = null; document.documentElement.classList.remove('ar'); for (const el of [document.documentElement, document.body]) { el.style.removeProperty('background'); el.style.removeProperty('background-color'); } });
+  renderer.setAnimationLoop(onXRFrame);
+  enterAlign();                                                   // camera is on: now the align controls
+}
+// ---- compass: the rose turns with the phone's real compass heading (room heading if the phone has no compass);
+//      the red needle points to where the route goes next
+let routeAng = null, compassDeg = null;
+addEventListener('deviceorientationabsolute', e => { if (e.alpha != null) compassDeg = (360 - e.alpha) % 360; }, true);
+addEventListener('deviceorientation', e => { if (e.webkitCompassHeading != null) compassDeg = e.webkitCompassHeading; }, true);
+function updateCompass() {
+  const el = $('compass'); if (!el) return;
+  el.classList.toggle('on', !!(aligned && (vPos || CAM)));
+  const head = compassDeg != null ? compassDeg : (userHead * 180 / Math.PI);
+  $('rose').style.transform = `rotate(${-head}deg)`;
+  const nd = $('needle');
+  if (routeAng == null || !arrows.visible) { nd.style.display = 'none'; return; }
+  nd.style.display = ''; nd.style.transform = `rotate(${-routeAng * 180 / Math.PI}deg)`;
+}
+function turnHint() {
+  const show = (l, r, b) => { $('turnL').style.opacity = l; $('turnR').style.opacity = r; $('turnBack').style.opacity = b; };
+  routeAng = null;
+  if (!arrows.visible || !path || !vPos || !vDir || !user) return show(0, 0, 0);
+  let tgt = path[path.length - 1];                                       // the route ~1.5 m ahead of you
+  for (const q of path) if (Math.hypot(q[0] - user[0], q[1] - user[1]) > 1.5) { tgt = q; break; }
+  const w = world.localToWorld(new THREE.Vector3(tgt[0], 0, mz(tgt[1]))), dx = w.x - vPos.x, dz = w.z - vPos.z, d = Math.hypot(dx, dz);
+  if (d < .4) return show(0, 0, 0);
+  const ang = Math.atan2(vDir.z * dx - vDir.x * dz, vDir.x * dx + vDir.z * dz);   // + = the route is to your left
+  routeAng = ang;
+  const a = Math.abs(ang) * 180 / Math.PI;
+  if (a > 140) return show(0, 0, 1);
+  const k = a < 28 ? 0 : Math.min(1, (a - 28) / 40);
+  show(ang > 0 ? k : 0, ang < 0 ? k : 0, 0);
+}
+function onXRFrame(t, frame) {
+  const ref = renderer.xr.getReferenceSpace();
+  const vp = frame && frame.getViewerPose(ref);
+  if (vp && !camHFov && vp.views && vp.views[0]) { const m = vp.views[0].projectionMatrix; camHFov = 2 * Math.atan(1 / m[0]); sizeGhost(); }
+  if (vp) { const p = vp.transform.position, o = vp.transform.orientation;
+    vPos = new THREE.Vector3(p.x, p.y, p.z); vPos3 = vPos.clone(); vQuat = new THREE.Quaternion(o.x, o.y, o.z, o.w);
+    vDir = new THREE.Vector3(0, 0, -1).applyQuaternion(new THREE.Quaternion(o.x, o.y, o.z, o.w)); vDir.y = 0; vDir.normalize(); }
+  if (hitSource && frame) { const hits = frame.getHitTestResults(hitSource);
+    if (hits.length) { const pose = hits[0].getPose(ref), q = pose.transform.position; reticle.visible = !aligned || marking; reticle.matrix.fromArray(pose.transform.matrix);
+      reticlePos = new THREE.Vector3(q.x, q.y, q.z); if (!aligned) floorY = q.y; }
+    else reticle.visible = false; }
+  if (aligned && vPos && ML && lastPlace) { const yRoom = (vPos.y - world.position.y) / S; AREF = groundAt(modelFromAR(vPos)[0], modelFromAR(vPos)[1], yRoom - 1.4); }
+  if (aligned && vPos) {
+    const p = vPos; user = modelFromAR(p);
+    const a = modelFromAR(new THREE.Vector3(p.x + vDir.x, 0, p.z + vDir.z)); userHead = Math.atan2(a[0] - user[0], a[1] - user[1]);
+    if (t - lastUI > 120) { lastUI = t; updateHUD(); if (t - lastMini > 250) { lastMini = t; drawMini(); } }
+    pieces.children.forEach(g => { const q = g.userData.parts; q.m.rotation.y = t / 500; q.m.position.y = Math.sin(t / 350) * .02;
+      q.glow.scale.setScalar(.32 + Math.sin(t / 220) * .08); q.sp.rotation.y = -t / 900; });
+    destGlow.material.opacity = .5 + Math.sin(t / 420) * .12; destGlow.scale.setScalar(.9 + Math.sin(t / 420) * .06);
+    // the path's chevrons light up in a wave moving forward along the route
+    if (arrows.visible) moveChevrons(t);                           // blood arrows glide forward along the tape
+    moveGuide(t); turnHint(); updateCompass();
+  }
+  renderer.render(scene, camera);
+}
+// ---------------------------------------------------------------- the back camera, and camera mode (no WebXR)
+let camStream = null;
+async function startCamera() {           // live back camera behind the page: never a blank screen
+  if (camStream || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return !!camStream;
+  try {
+    camStream = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } } });
+    const v = $('camv'); v.srcObject = camStream; await v.play().catch(() => {});
+    document.documentElement.classList.add('cam'); $('preview').style.display = 'none';
+    return true;
+  } catch (e) { console.warn('no camera', e); camStream = null; return false; }
+}
+function stopCamera() { if (camStream) { camStream.getTracks().forEach(t => t.stop()); camStream = null; } document.documentElement.classList.remove('cam'); }
+// phone orientation -> camera rotation (the usual DeviceOrientation maths), turned by yawOff to face the room's way
+const devQ = new THREE.Quaternion(), qYaw = new THREE.Quaternion(), _eul = new THREE.Euler(), _q1 = new THREE.Quaternion(-Math.SQRT1_2, 0, 0, Math.SQRT1_2), _qs = new THREE.Quaternion();
+let devOK = false, yawOff = 0, camUser = null, CAM_EYE = 1.4;
+addEventListener('deviceorientation', e => {
+  if (e.alpha == null) return; devOK = true;
+  const so = ((screen.orientation && screen.orientation.angle) || window.orientation || 0) * Math.PI / 180;
+  _eul.set(e.beta * Math.PI / 180, e.alpha * Math.PI / 180, -e.gamma * Math.PI / 180, 'YXZ');
+  devQ.setFromEuler(_eul).multiply(_q1).multiply(_qs.setFromAxisAngle(new THREE.Vector3(0, 0, 1), -so));
+}, true);
+const yawOf = q => { const f = new THREE.Vector3(0, 0, -1).applyQuaternion(q); return Math.atan2(f.x, f.z); };
+// steps: a peak in the phone's up-down shake = one step of ~0.65 m, along the route (or straight ahead off it)
+let accAvg = 9.8, accHi = false, lastStep = 0, steps = 0;
+addEventListener('devicemotion', e => {
+  if (!CAM || !aligned) return; const a = e.accelerationIncludingGravity; if (!a || a.x == null) return;
+  const m = Math.hypot(a.x, a.y, a.z); accAvg += (m - accAvg) * .05; const now = performance.now();
+  if (!accHi && m > accAvg + 1.6 && now - lastStep > 330) { accHi = true; lastStep = now; stepForward(.65); }
+  else if (accHi && m < accAvg + .3) accHi = false;
+});
+function stepForward(d) {
+  steps++; if (!camUser) return;
+  if (path && arrows.visible) {
+    const c = closestOnPath(path, camUser[0], camUser[1]);
+    if (c.d < 1.2) {                     // on the route: move along it
+      const total = plen(path); let s = Math.min(total, total - c.left + d), run = 0;
+      for (let i = 1; i < path.length; i++) { const L = Math.hypot(path[i][0] - path[i - 1][0], path[i][1] - path[i - 1][1]);
+        if (run + L >= s) { const f = (s - run) / (L || 1); camUser = [path[i - 1][0] + (path[i][0] - path[i - 1][0]) * f, path[i - 1][1] + (path[i][1] - path[i - 1][1]) * f]; return; }
+        run += L; }
+      return;
+    }
+  }
+  const f = new THREE.Vector3(0, 0, -1).applyQuaternion(camera.quaternion); f.y = 0; f.normalize();
+  camUser = [camUser[0] + f.x * d, camUser[1] + mz(f.z) * d];
+}
+async function startCamMode(note) {
+  CAM = true; session = null;
+  try { if (window.DeviceOrientationEvent && DeviceOrientationEvent.requestPermission) await DeviceOrientationEvent.requestPermission(); } catch (e) {}
+  try { if (window.DeviceMotionEvent && DeviceMotionEvent.requestPermission) await DeviceMotionEvent.requestPermission(); } catch (e) {}
+  const ok = await startCamera();
+  document.documentElement.classList.add('ar'); $('preview').style.display = 'none';
+  renderer.setClearColor(0x000000, 0); renderer.xr.enabled = false;
+  camera.fov = 62; camera.aspect = innerWidth / innerHeight; camera.near = .05; camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight);
+  world.position.set(0, 0, 0); world.rotation.set(0, 0, 0); world.scale.setScalar(1); theta = 0; S = 1; floorY = 0;
+  lastPlace = { theta: 0, S: 1, aAR: new THREE.Vector3(), aModel: [0, 0] }; world.visible = false;
+  $('enter').disabled = true; $('exit').style.display = ''; $('exit').disabled = false; $('align').disabled = false;
+  renderer.setAnimationLoop(camFrame);
+  enterAlign();
+  $('msg').textContent = (note ? note + ' ' : '') + (ok ? '' : 'Camera blocked: allow the camera for this site. ') +
+    'Stand at the start spot facing into the room (Quick align), or where a photo was taken (Match a photo).';
+}
+function camFrame(t) {
+  if (!CAM) return;
+  camera.quaternion.copy(qYaw.setFromAxisAngle(new THREE.Vector3(0, 1, 0), yawOff)).multiply(devQ);
+  if (camUser) {
+    const g = groundAt(camUser[0], camUser[1]);
+    camera.position.set(camUser[0], g + CAM_EYE, mz(camUser[1]));
+    vPos = camera.position.clone(); vPos3 = vPos.clone(); vQuat = camera.quaternion.clone();
+    vDir = new THREE.Vector3(0, 0, -1).applyQuaternion(camera.quaternion); vDir.y = 0; vDir.normalize();
+  }
+  camera.updateMatrixWorld();
+  onXRFrame(t, null);
+}
+function camAlign(px, pz, hModel, eye) {   // you stand at (px, pz) facing model angle hModel (0 = +z)
+  const want = Math.atan2(Math.sin(hModel), mz(Math.cos(hModel)));
+  yawOff = want - yawOf(devQ); camUser = [px, pz]; if (eye) CAM_EYE = eye;
+  if (ML) AREF = groundAt(px, pz, -1e3);
+  world.visible = true; aligned = true; document.querySelectorAll('#rot button').forEach(b => b.disabled = false);
+  $('ok').disabled = false; labels.visible = true; arrows.visible = false; pin.visible = false;
+  user = [px, pz]; route(user); rebuildArrows(); updateHUD();
+}
+addEventListener('resize', () => { if (CAM) { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); } });
+
+$('align').onclick = () => {
+  if (CAM) { camAlign(R.start.x, R.start.z, R.start.heading_deg * Math.PI / 180);
+    $('msg').textContent = 'Check the labels sit on the real objects. Turn with the buttons if not, then tap ✓. Walk normally: steps move you along.'; return; }
+  if (!reticle.visible && !aligned) { $('msg').textContent = 'No floor found yet: sweep the phone slowly over the floor.'; return; }
+  if (!vPos) { $('msg').textContent = 'Phone position not ready yet: hold still a second and tap again.'; return; }
+  rotFix = 0; marking = false;
+  alignAt(vPos.clone(), vDir.clone()); aligned = true; reticle.visible = false; document.querySelectorAll('#rot button').forEach(b => b.disabled = false);
+  $('ok').disabled = false; labels.visible = true; arrows.visible = false; pin.visible = false;
+  user = [R.start.x, R.start.z]; route(user); rebuildArrows(); updateHUD();
+  $('msg').textContent = 'Check the floating labels sit on the real objects. Turn with the buttons if not, then tap ✓.';
+};
+$('exit').onclick = () => { if (CAM) { CAM = false; renderer.setAnimationLoop(null); aligned = false; world.visible = false; camUser = null; renderer.xr.enabled = true;
+  show('pStart'); $('enter').disabled = false; $('exit').style.display = 'none'; $('compass').classList.remove('on'); return; } session && session.end(); };
+let rotFix = 0;                           // degrees of manual turn on top of the alignment
+function rotateRoom(deg) {                  // spin the room about the point you aligned on, until the labels sit on the real objects
+  if (CAM) { yawOff -= deg * Math.PI / 180; rotFix = ((rotFix + deg + 540) % 360) - 180; $('msg').textContent = `Turned ${rotFix > 0 ? '+' : ''}${rotFix}°. When the labels sit on the real objects, tap ✓.`; return; }
+  if (!lastPlace) return;
+  rotFix = ((rotFix + deg + 540) % 360) - 180;
+  place(lastPlace.theta + deg * Math.PI / 180, lastPlace.S, lastPlace.aAR, lastPlace.aModel); rebuildArrows(); updateHUD();
+  $('msg').textContent = `Turned ${rotFix > 0 ? '+' : ''}${rotFix}°. When the labels sit on the real objects, tap ✓.`;
+}
+function startMarking() {
+  marking = true; markA = null; aligned = false; world.visible = false;
+  $('markA').disabled = false; $('markB').disabled = true;
+  $('msg').textContent = 'Point the ring at ' + R.anchors.a.say + ', then tap "1 · Set door point".';
+}
+$('markA').onclick = () => {
+  if (!reticlePos) { $('msg').textContent = 'No floor found yet: sweep the phone slowly over the floor.'; return; }
+  if (aligned && !marking) return startMarking();      // re-aligning: show the ring again first
+  marking = true; markA = reticlePos.clone(); $('markB').disabled = false;
+  $('msg').textContent = 'Door point set. Now point the ring at ' + R.anchors.b.say + ' and tap "2 · Set corner point".';
+};
+$('markB').onclick = () => {
+  if (!markA || !reticlePos) return;
+  const B = reticlePos.clone(), a = R.anchors.a, b = R.anchors.b;
+  const vm = [b.x - a.x, mz(b.z) - mz(a.z)], va = [B.x - markA.x, B.z - markA.z];
+  const lm = Math.hypot(...vm), la = Math.hypot(...va);
+  if (la < 0.5) { $('msg').textContent = 'The two points are too close: point at the far corner.'; return; }
+  const sc = la / lm;
+  floorY = (markA.y + B.y) / 2;
+  place(Math.atan2(va[0], va[1]) - Math.atan2(vm[0], vm[1]), Math.min(1.3, Math.max(0.77, sc)), markA, [a.x, a.z]);
+  marking = false; aligned = true; rotFix = 0; reticle.visible = false;
+  user = modelFromAR(vPos || markA); route(user); rebuildArrows(); updateHUD();
+  document.querySelectorAll('#rot button').forEach(btn => btn.disabled = false);
+  $('msg').textContent = `Aligned. Your phone measured ${la.toFixed(2)} m between the points, the scan says ${lm.toFixed(2)} m` +
+    (Math.abs(sc - 1) > 0.03 ? ` (scan scaled by ${((sc - 1) * 100).toFixed(0)}% to match).` : '.') + ' Fine-tune with the turn buttons if needed.';
+};
+document.querySelectorAll('#rot button').forEach(b => b.onclick = () => rotateRoom(+b.dataset.r));
+$('mirror').textContent = 'Mirror: ' + (MIR ? 'on' : 'off');
+$('mirror').onclick = () => {
+  MIR = !MIR; $('mirror').textContent = 'Mirror: ' + (MIR ? 'on' : 'off');
+  if (session) { aligned = false; world.visible = false; $('msg').textContent = 'Mirror ' + (MIR ? 'on' : 'off') + ': go back to the start spot and tap Align again.'; }
+  else if (drawRoute) drawRoute();
+};
+let gridPic = null;
+const planImg = new Image();          // the room's floor plan picture comes from its data file (set in loadRoom)
+function drawMini() {
+  const cv = $('mini'); if (!R || !R.plan) return; cv.style.display = 'block'; const x = cv.getContext('2d'), N = cv.width, P = R.plan;
+  const u0 = (px, pz) => [((px - P.cx) / P.size + .5) * N, ((pz - P.cz) / P.size + .5) * N], u = R.walked ? (px, pz) => { const [a, b] = u0(px, pz); return [N - a, N - b]; } : u0;
+  x.clearRect(0, 0, N, N);
+  if (ESC) {
+    if (!gridPic) { gridPic = document.createElement('canvas'); gridPic.width = gridPic.height = N; const y = gridPic.getContext('2d');
+      y.fillStyle = '#071e22'; y.fillRect(0, 0, N, N);
+      for (let gy = 0; gy < H; gy++) for (let gx = 0; gx < W; gx++) { const [a, b] = u(G.x0 + gx * G.res, G.z0 + gy * G.res), c = G.res / P.size * N;
+        y.fillStyle = free[gy * W + gx] ? '#0f3b41' : '#2a4d50'; y.fillRect(a, b, c + .5, c + .5); } }
+    x.drawImage(gridPic, 0, 0); }
+  else if (planImg.complete && planImg.naturalWidth) x.drawImage(planImg, 0, 0, N, N);
+  if (path) { x.strokeStyle = '#3fd7b0'; x.lineWidth = 6; x.beginPath(); path.forEach((q, i) => { const [a, b] = u(...q); i ? x.lineTo(a, b) : x.moveTo(a, b); }); x.stroke();
+    const [a, b] = u(dest.x, dest.z); x.fillStyle = '#f7c346'; x.beginPath(); x.arc(a, b, 10, 0, 7); x.fill(); }
+  if (user) { const [a, b] = u(...user); x.save(); x.translate(a, b); x.rotate(-userHead + (R.walked ? Math.PI : 0)); x.fillStyle = '#fff'; x.strokeStyle = '#071e22'; x.lineWidth = 3;
+    x.beginPath(); x.moveTo(0, 16); x.lineTo(10, -10); x.lineTo(0, -4); x.lineTo(-10, -10); x.closePath(); x.fill(); x.stroke(); x.restore(); }
+}
+$('mini').onclick = () => { const m = $('mini'), big = m.dataset.big !== '1'; m.dataset.big = big ? '1' : '0';   // tap the mini map: big / small
+  m.style.width = m.style.height = big ? 'min(78vw, 340px)' : '84px'; };
+$('dest').onchange = () => { if (user) { route(user); if (aligned) rebuildArrows(); updateHUD(); drawRoute && drawRoute(); } };
+$('enter').onclick = () => { $('msg').textContent = 'Starting the camera…'; startAR(); };
+
+// ---------------------------------------------------------------- map preview (laptops, iPhone without Launch, testing)
+let drawRoute = null;
+function startPreview() {
+  $('preview').style.display = 'block';
+  const cv = $('cv'), ctx = cv.getContext('2d');
+  const fit = () => { cv.width = innerWidth * devicePixelRatio; cv.height = innerHeight * devicePixelRatio; drawRoute(); };
+  const S = () => R.walked && R.plan ? Math.min(cv.width / R.plan.size, cv.height * .62 / R.plan.size) * .98 : Math.min(cv.width / (W * G.res), cv.height * .62 / (H * G.res));
+  const O = () => [(cv.width - W * G.res * S()) / 2, cv.height * .22];
+  const px = (x, z) => { const [ox, oy] = O(), s = S(); let X = ox + (x - G.x0) * s, Y = oy + (z - G.z0) * s;
+    if (R.walked) { X = 2 * ox + W * G.res * s - X; Y = 2 * oy + H * G.res * s - Y; }      // walked routes: you walk up the screen
+    return [X, Y]; };
+  drawRoute = () => {
+    ctx.fillStyle = '#071e22'; ctx.fillRect(0, 0, cv.width, cv.height);
+    const s = S(), [ox, oy] = O(), cs = G.res * s;
+    if (R.walked && R.plan && planImg.complete && planImg.naturalWidth) {      // the floor map: aisle, seats, wall, stage, stops
+      const P = R.plan, [a, b] = px(P.cx + P.size / 2, P.cz + P.size / 2); ctx.drawImage(planImg, a, b, P.size * s, P.size * s);
+    } else for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { ctx.fillStyle = free[y * W + x] ? '#0f3b41' : '#5a2f2f'; ctx.fillRect(ox + x * cs, oy + y * cs, cs + .5, cs + .5); }
+    ctx.fillStyle = '#9fbdb8'; ctx.font = `${12 * devicePixelRatio}px system-ui`;
+    for (const p of (ESC || R.walked ? [] : R.pois)) { const [a, b] = px(p.x, p.z); ctx.beginPath(); ctx.arc(a, b, 3 * devicePixelRatio, 0, 7); ctx.fill(); ctx.fillText(p.name, a + 5 * devicePixelRatio, b - 4 * devicePixelRatio); }
+    if (path) { ctx.strokeStyle = '#3fd7b0'; ctx.lineWidth = 4 * devicePixelRatio; ctx.beginPath(); path.forEach((p, i) => { const [a, b] = px(...p); i ? ctx.lineTo(a, b) : ctx.moveTo(a, b); }); ctx.stroke();
+      const [a, b] = px(dest.x, dest.z); ctx.fillStyle = '#f7c346'; ctx.beginPath(); ctx.arc(a, b, 7 * devicePixelRatio, 0, 7); ctx.fill(); }
+    if (user) { const [a, b] = px(...user); ctx.fillStyle = '#eef7f5'; ctx.beginPath(); ctx.arc(a, b, 6 * devicePixelRatio, 0, 7); ctx.fill(); }
+  };
+  cv.onclick = e => {                    // tap to move the walker: test re-routing and arrival without a phone
+    const [ox, oy] = O(), s = S(); let X = e.offsetX * devicePixelRatio, Y = e.offsetY * devicePixelRatio;
+    if (R.walked) { X = 2 * ox + W * G.res * s - X; Y = 2 * oy + H * G.res * s - Y; }
+    const x = G.x0 + (X - ox) / s, z = G.z0 + (Y - oy) / s;
+    user = [x, z]; updateHUD(); drawRoute(); drawMini();
+  };
+  addEventListener('resize', fit);
+  user = [R.start.x, R.start.z]; route(user); updateHUD(); fit();
+}
+
+
+// ================================================================ ESCAPE ROOM (AR)
+// Each riddle points at a real object. Walk to it: a golden puzzle piece appears there. Collect all of them, then the
+// door unlocks and the arrows lead you out. Hint shows the route to the current object for a few seconds.
+let ESC = false, escList = [], escIdx = 0, escStart = 0, escDone = false, escaped = false, hintUntil = 0, hints = 0;
+const pieces = new THREE.Group(); world.add(pieces);
+const pieceGeo = (() => { const s = new THREE.Shape(), k = .055;          // a jigsaw piece with one knob (scaled to ~12 cm)
+  s.moveTo(-.1, -.1); s.lineTo(.1, -.1); s.lineTo(.1, -.03); s.absarc(.1 + k * .6, 0, k, Math.PI * 1.25, Math.PI * .75, false);
+  s.lineTo(.1, .1); s.lineTo(-.1, .1); s.lineTo(-.1, -.1);
+  return new THREE.ExtrudeGeometry(s, { depth: .035, bevelEnabled: true, bevelSize: .008, bevelThickness: .008, bevelSegments: 2 }).center().scale(.6, .6, .6); })();
+const pieceMat = new THREE.MeshBasicMaterial({ color: 0xffd23f, side: THREE.DoubleSide });                  // flat bright yellow: no shading, always vivid
+const edgeMat = new THREE.LineBasicMaterial({ color: 0xffffff });
+const glowTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d');
+  const g = x.createRadialGradient(64, 64, 4, 64, 64, 64); g.addColorStop(0, 'rgba(255,230,120,1)'); g.addColorStop(.35, 'rgba(255,200,40,.55)'); g.addColorStop(1, 'rgba(255,200,40,0)');
+  x.fillStyle = g; x.fillRect(0, 0, 128, 128); return new THREE.CanvasTexture(c); })();
+function makePiece() {
+  const g = new THREE.Group();
+  const m = new THREE.Mesh(pieceGeo, pieceMat); m.renderOrder = 4; g.add(m);
+  m.add(new THREE.LineSegments(new THREE.EdgesGeometry(pieceGeo, 30), edgeMat));
+  const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true }));
+  glow.scale.setScalar(.38); g.add(glow);
+  const sp = new THREE.Points(new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(
+    Array.from({ length: 24 }, (_, i) => { const a = i / 24 * Math.PI * 2, r = .11 + (i % 3) * .03; return [Math.cos(a) * r, ((i * 7) % 5 - 2) * .03, Math.sin(a) * r]; }).flat(), 3)),
+    new THREE.PointsMaterial({ color: 0xffffff, size: .012, transparent: true, opacity: .9, depthWrite: false }));
+  g.add(sp); g.userData.parts = { m, glow, sp }; return g;
+}
+scene.add(new THREE.DirectionalLight(0xffffff, 1.5));
+const escTarget = () => escDone ? { name: 'Exit', x: (R.exit || R.start).x, z: (R.exit || R.start).z, y: 1 } : escList[escIdx];
+const reachOf = p => { const c = nearestFree(p.x, p.z); if (!c) return 1.2; const [fx, fz] = toXZ(...c); return Math.max(1.0, Math.hypot(fx - p.x, fz - p.z) + 0.55); };
+function fmt(ms) { const s = Math.floor(ms / 1000); return String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0'); }
+let actx = null;
+function chime(freqs, len = .25) { try {
+  actx = actx || new (window.AudioContext || window.webkitAudioContext)(); const t0 = actx.currentTime;
+  freqs.forEach((f, i) => { const o = actx.createOscillator(), g = actx.createGain(); o.type = 'triangle'; o.frequency.value = f;
+    g.gain.setValueAtTime(0, t0 + i * .09); g.gain.linearRampToValueAtTime(.25, t0 + i * .09 + .02); g.gain.exponentialRampToValueAtTime(.001, t0 + i * .09 + len + .4);
+    o.connect(g).connect(actx.destination); o.start(t0 + i * .09); o.stop(t0 + i * .09 + len + .5); }); } catch (e) {} }
+function escReset() {
+  escList = R.pois.filter(p => p.riddle); escIdx = 0; escDone = false; escaped = false; hints = 0; hintUntil = 0; escStart = performance.now();
+  pieces.clear();
+  for (const p of escList) {
+    const g = makePiece(), at = p.piece || { x: p.x, y: 1.0, z: p.z };      // on the object's visible face, at its real height
+    g.position.set(at.x, at.y, mz(at.z)); g.visible = false; g.userData.poi = p; g.userData.at = at; pieces.add(g);
+  }
+  path = null; arrows.clear(); pin.visible = false;
+}
+function setMode(m) {
+  ESC = m === 'esc';
+  $('escbox').style.display = ESC ? 'block' : 'none'; $('navpick').style.display = ESC ? 'none' : '';
+  $('dist').style.display = ESC ? 'none' : ''; $('arrived').style.display = 'none';
+  labels.visible = !ESC;                                   // names would give the answers away
+  if (ESC) { escReset(); $('msg').textContent = 'Escape room: solve each riddle, find the real object, collect the golden piece. Then get out.'; }
+  else { pin.visible = true; pieces.clear(); if (user) { route(user); if (aligned) rebuildArrows(); } }
+  updateHUD(); drawRoute && drawRoute(); drawMini();
+}
+function escapeTick() {
+  const now = performance.now();
+  $('esctime').textContent = fmt((escaped ? escaped : now) - escStart);
+  $('hint').disabled = !!(escaped || escDone);
+  if (escaped) { $('collect').disabled = false; $('collect').textContent = 'Play again'; return; }
+  const T = escTarget();
+  $('escprog').textContent = escDone ? 'Door unlocked!' : `Piece ${escIdx + 1} of ${escList.length}`;
+  $('riddle').textContent = escDone ? 'You have every piece. Follow the arrows back to the door to escape.' : T.riddle;
+  const showPath = escDone || now < hintUntil;
+  if (showPath && user) {
+    if (!path || dest !== T) { route(user, T); if (aligned) rebuildArrows(); }
+    else { const c = closestOnPath(path, user[0], user[1]); if (c.d > 0.8 && now - lastReroute > 1000) { lastReroute = now; route(user, T); if (aligned) rebuildArrows(); } }
+  } else if (path) { path = null; arrows.clear(); }
+  arrows.visible = showPath; pin.visible = showPath;
+  if (!user) return;
+  // Pokemon-GO style: the piece only shows when you are close AND pointing the phone at it; aim the ring on it to grab it
+  const at = escDone ? null : (T.piece || { x: T.x, y: 1.0, z: T.z });
+  const dist = at ? Math.hypot(user[0] - at.x, user[1] - at.z) : 99;
+  let aim = 180;                                         // angle between where the phone points and the piece (degrees)
+  if (at && vPos && aligned) {
+    const P = pieces.children[escIdx].getWorldPosition(new THREE.Vector3()), f = new THREE.Vector3(0, 0, -1).applyQuaternion(vQuat || new THREE.Quaternion());
+    aim = THREE.MathUtils.radToDeg(f.angleTo(P.sub(vPos3 || vPos)));
+  }
+  const inAR = !!(session && aligned);
+  pieces.children.forEach((g, i) => { g.visible = !escDone && i === escIdx && dist < 2.6 && (!inAR || aim < 32); });
+  const onTarget = !escDone && dist < 2.0 && (inAR ? aim < 9 : dist < reachOf(T));
+  $('collect').disabled = !onTarget; $('collect').textContent = onTarget ? 'Grab the piece!' : (dist < 2.6 && inAR ? 'Aim the ring at it…' : 'Find the object…');
+  $('warm').textContent = escDone ? '' : dist < 1.0 ? '🔥 Very hot! Look around you' : dist < 1.8 ? 'Hot' : dist < 2.6 ? 'Warm' : 'Cold';
+  $('warm').style.color = dist < 1.0 ? '#ffd23f' : dist < 1.8 ? '#f7a346' : dist < 2.6 ? '#9fbdb8' : '#6a8f8b';
+  const cr = $('cross'); cr.style.display = inAR && !escDone && !escaped ? 'block' : 'none';
+  cr.style.borderColor = onTarget ? '#ffd23f' : 'rgba(255,255,255,.85)'; cr.style.transform = onTarget ? 'scale(1.25)' : 'scale(1)';
+  if (escDone && Math.hypot(user[0] - T.x, user[1] - T.z) < 0.6) {
+    escaped = now; chime([523, 659, 784, 1047, 1319], .4); navigator.vibrate && navigator.vibrate([80, 60, 200]);
+    $('escprog').textContent = 'ESCAPED!'; $('riddle').textContent = `You got out in ${fmt(now - escStart)} with ${hints} hint${hints === 1 ? '' : 's'}.`;
+    $('esctime').textContent = fmt(now - escStart); arrows.clear(); path = null; drawMini();
+    $('collect').disabled = false; $('collect').textContent = 'Play again';
+  }
+}
+function collect() {
+  if (ESC && escaped) { escReset(); $('msg').textContent = 'New game: solve the first riddle.'; escapeTick(); drawRoute && drawRoute(); drawMini(); return; }
+  if (ESC && !escDone && !$('collect').disabled) {
+    chime([880, 1175, 1568]); navigator.vibrate && navigator.vibrate(90);
+    escIdx++; hintUntil = 0; path = null; arrows.clear();
+    if (escIdx >= escList.length) { escDone = true; chime([523, 784, 1047], .35); $('msg').textContent = 'All pieces found: the door is open!'; }
+    else $('msg').textContent = `Piece collected! ${escList.length - escIdx} to go.`;
+    escapeTick(); drawRoute && drawRoute(); drawMini();
+  }
+}
+$('collect').onclick = collect;
+$('hud').addEventListener('beforexrselect', e => e.preventDefault());   // taps on the panel are button presses, not AR taps
+$('hint').onclick = () => { if (!ESC || escDone || escaped) return; hints++; hintUntil = performance.now() + 12000; escapeTick(); drawRoute && drawRoute(); };
+$('mode').onchange = () => setMode($('mode').value);
+
+
+// ================================================================ screens: start -> align -> menu -> navigate / escape
+/* ---------- photo-match alignment ----------
+   Each photo is a frame of the scan video with its known position and facing. Stand where it was taken, line the live
+   camera up with the see-through photo, tap Match: the room is placed from that frame's pose (much better than guessing
+   "one step inside the door"). */
+let viewSel = -1, camHFov = 0;
+let alignTab = '';
+function setAlignTab(t) {
+  const V = R.views || []; if (t === 'photo' && !V.length) t = 'quick'; alignTab = t;
+  $('tabPhoto').classList.toggle('on', t === 'photo'); $('tabQuick').classList.toggle('on', t === 'quick'); $('tabPhoto').disabled = !V.length;
+  $('photoAlign').style.display = t === 'photo' ? '' : 'none'; $('quickAlign').style.display = t === 'quick' ? '' : 'none';
+  if (t === 'quick') { $('ghost').style.display = 'none';
+    $('msg').textContent = 'Sweep the floor until the ring appears. ' + (R.start.say || 'Stand one step inside the door, facing into the room') + ', then tap Align here.'; }
+  else if (viewSel >= 0) pickView(viewSel);
+  else $('msg').textContent = 'Pick a photo of a spot you can stand at.';
+}
+function buildViews() {
+  const V = R.views || [];
+  $('views').innerHTML = V.map((v, i) => `<img src="${v.img}" data-i="${i}" alt="photo ${i + 1}">`).join('');
+  $('views').querySelectorAll('img').forEach(im => im.onclick = () => pickView(+im.dataset.i));
+}
+function pickView(i) {
+  viewSel = i; const v = R.views[i];
+  $('views').querySelectorAll('img').forEach(im => im.classList.toggle('on', +im.dataset.i === i));
+  const g = $('ghost'); g.src = v.img; g.style.display = 'block'; g.style.opacity = .42; sizeGhost();
+  $('match').disabled = false;
+  $('msg').textContent = 'Walk to where this photo was taken. Hold the phone upright at chest height and turn until the room lines up with the faint photo, then tap Match.';
+}
+function sizeGhost() {                     // draw the photo at the same angular size the live camera sees
+  const v = viewSel >= 0 && R.views[viewSel]; if (!v) return;
+  const hPhoto = 2 * Math.atan(Math.tan(v.fov * Math.PI / 360) * v.aspect);
+  const hCam = camHFov || 2 * Math.atan(Math.tan((CAM ? camera.fov / 2 : 32) * Math.PI / 180) * innerWidth / innerHeight);
+  const w = innerWidth * Math.tan(hPhoto / 2) / Math.tan(hCam / 2);
+  $('ghost').style.width = w + 'px'; $('ghost').style.height = (w / v.aspect) + 'px';
+}
+function matchView() {
+  const v = R.views[viewSel]; if (!v) return;
+  if (CAM) { camAlign(v.p[0], v.p[2], v.yaw + Math.PI, Math.max(1, v.p[1] - groundAt(v.p[0], v.p[2], v.p[1] - 1.45)));
+    $('ghost').style.display = 'none'; $('msg').textContent = 'Matched. Check the labels sit on the real objects; nudge with the turn buttons, then tap ✓.'; return; }
+  if (!reticlePos && !aligned) { $('msg').textContent = 'No floor found yet: sweep the phone slowly over the floor first.'; return; }
+  if (!vPos) { $('msg').textContent = 'Phone position not ready yet: hold still a second and tap again.'; return; }
+  const h0 = v.yaw + Math.PI, hModel = MIR ? Math.PI - h0 : h0;         // the photo's facing, as an angle on the floor
+  if (ML) AREF = groundAt(v.p[0], v.p[2], v.p[1] - 1.45);               // the floor this photo was taken from
+  place(Math.atan2(vDir.x, vDir.z) - hModel, 1, vPos.clone(), [v.p[0], v.p[2]]);
+  aligned = true; rotFix = 0; marking = false; reticle.visible = false; $('ghost').style.display = 'none';
+  document.querySelectorAll('#rot button').forEach(b => b.disabled = false); $('ok').disabled = false;
+  labels.visible = true; arrows.visible = false; pin.visible = false;
+  user = modelFromAR(vPos); route(user); rebuildArrows(); updateHUD();
+  $('msg').textContent = 'Matched. Check the labels sit on the real objects; nudge with the turn buttons if needed, then tap ✓.';
+}
+$('match').onclick = matchView;
+$('tabPhoto').onclick = () => setAlignTab('photo'); $('tabQuick').onclick = () => setAlignTab('quick');
+$('fade').onclick = () => { const g = $('ghost'); g.style.opacity = +g.style.opacity > .3 ? .15 : .42; };
+addEventListener('resize', sizeGhost);
+
+/* ---------- "I'm next to …": fix drift while walking ----------
+   Over a big space the alignment slowly slides. Standing next to a known object and picking it re-anchors the room
+   (position only; the turn stays), so the arrows and labels line up again. */
+function buildHere() {
+  const near = R.pois.slice().sort((a, b) => Math.hypot(a.x - user[0], a.z - user[1]) - Math.hypot(b.x - user[0], b.z - user[1]));
+  $('here').innerHTML = '<option value="">📍 Arrows off? I\'m standing next to…</option>' + near.map(p => `<option value="${R.pois.indexOf(p)}">${p.name}</option>`).join('');
+}
+$('here').onfocus = buildHere;
+$('occBtn').onclick = () => setOcc(!occOn);
+$('here').onchange = () => {
+  const p = R.pois[+$('here').value]; $('here').value = ''; if (!p || !lastPlace || !vPos) return;
+  if (CAM) { const dx = user[0] - p.x, dz = user[1] - p.z, d = Math.hypot(dx, dz) || 1; camUser = [p.x + dx / d * .5, p.z + dz / d * .5];
+    user = camUser.slice(); route(user); rebuildArrows(); updateHUD(); $('msg').textContent = `Re-anchored at the ${p.name}.`; return; }
+  // you are about an arm's length from the object, on the side you were already on
+  const dx = user[0] - p.x, dz = user[1] - p.z, d = Math.hypot(dx, dz) || 1, U = [p.x + dx / d * .5, p.z + dz / d * .5];
+  place(lastPlace.theta, lastPlace.S, vPos.clone(), U);
+  user = modelFromAR(vPos); route(user); rebuildArrows(); updateHUD();
+  $('msg').textContent = `Re-anchored at the ${p.name}.`; setTimeout(() => { if ($('msg').textContent.startsWith('Re-anchored')) $('msg').textContent = ''; }, 2500);
+};
+
+function show(step) {
+  for (const id of ['pStart', 'pAlign', 'pMenu', 'pPlay']) $(id).style.display = id === step ? '' : 'none';
+  $('menuBtn').style.display = step === 'pPlay' ? '' : 'none';
+  $('mini').style.display = step === 'pPlay' ? 'block' : 'none';
+  outline.visible = step === 'pAlign';
+  if (step !== 'pPlay') { $('cross').style.display = 'none'; arrows.visible = step === 'pAlign' ? false : arrows.visible; }
+}
+function enterAlign() {
+  show('pAlign'); world.visible = aligned; labels.visible = true; pieces.clear(); arrows.visible = false; pin.visible = false;
+  $('ok').disabled = !aligned; buildViews(); $('match').disabled = viewSel < 0;
+  setAlignTab(alignTab || ((R.views && R.views.length) ? 'photo' : 'quick'));
+}
+function enterMenu() { $('ghost').style.display = 'none'; show('pMenu'); $('realign').style.display = session ? '' : 'none'; labels.visible = true; arrows.visible = false; pin.visible = false; pieces.clear(); ESC = false;
+  $('msg').textContent = 'Room aligned. Choose what to do.'; }
+function enterPlay(m) { show('pPlay'); $('navbox').style.display = m === 'nav' ? '' : 'none'; setMode(m); if (m === 'nav') { arrows.visible = true; pin.visible = true; } }
+$('ok').onclick = () => enterMenu();
+$('realign').onclick = () => enterAlign();
+$('menuBtn').onclick = () => enterMenu();
+document.querySelectorAll('#pMenu [data-mode]').forEach(b => b.onclick = () => enterPlay(b.dataset.mode));
+
+const xrOK = async () => !!navigator.xr && await navigator.xr.isSessionSupported('immersive-ar').catch(() => false);
+async function arReady() {               // AR can appear late: Variant Launch sets it up inside the App Clip after the page loads
+  if (!(await xrOK())) return false;
+  $('preview').style.display = 'none'; show('pStart'); $('enter').textContent = 'Start AR'; $('enter').classList.add('primary'); $('pClip').style.display = 'none'; $('msg').textContent = 'AR ready. Tap Start AR: the camera opens, then we line the scan up with the room.';
+  return true;
+}
+const VL_KEY = 'YOUR_VARIANT_LAUNCH_KEY';
+addEventListener('vlaunch-initialized', () => arReady());     // iPhone: Variant Launch sets WebXR up inside its App Clip after the page loads
+function cameraChoice(msg) {
+  show('pStart'); $('enter').textContent = 'Start camera navigation'; $('enter').classList.add('primary'); $('pClip').style.display = 'none';
+  $('msg').textContent = msg; if (!camStream) startPreview();
+}
+async function routeNoXR() {
+  if (IOS) {                               // iPhone: same as before: Variant Launch opens its App Clip. Start AR stays on screen to try again
+    show('pStart'); $('enter').textContent = 'Start AR'; $('enter').classList.add('primary');
+    $('msg').textContent = 'Opening AR through the Variant Launch App Clip… If nothing opens, tap Start AR, or open this link in Safari.';
+    setTimeout(arReady, 2500); setTimeout(arReady, 6000);
+    const diag = async () => { const xr = !!navigator.xr, ok = await xrOK();      // what the phone reports: screenshot this if AR won't open
+      $('diag').style.display = ''; $('diag').textContent = `check: WebXR ${xr ? 'present' : 'missing'} · AR ${ok ? 'supported' : 'not supported'} · Variant SDK ${window.__vl || 'not loaded'}${window.VLaunch ? ' (ready)' : ''} · ${navigator.userAgent.match(/OS [\d_]+/) || ''}${(window.__err || []).length ? ' · errors: ' + window.__err.slice(0, 3).join(' | ') : ''}`; };
+    setTimeout(diag, 3000); setTimeout(diag, 8000); return;
+  }
+  cameraChoice('Full AR is not available on this phone: camera mode uses the compass and counts your steps.');
+  setTimeout(arReady, 2500); setTimeout(arReady, 6000);
+}
+if (!IOS) startCamera().then(ok => { if (!ok) addEventListener('pointerdown', () => startCamera(), { once: true }); });
+loadRoom().then(async () => {
+  const ok = await arReady();
+  window.__nav = { get scene() { return scene; }, get xrCam() { return renderer.xr.getCamera(); }, outline: () => outline.visible && outline.children.length > 0, _sim: (p, q) => { vPos = p; vPos3 = p.clone(); vQuat = q; aligned = true; session = session || { fake: 1 }; }, setMode, collect, esc: () => ({ escIdx, escDone, escaped, n: escList.length }), rotateRoom, place, alignAt, pickView, matchView, get lastPlace() { return lastPlace; }, get theta() { return theta; }, modelFromAR, setMir: v => { MIR = v; }, THREE, route, astar, nearestFree, get path() { return path; }, get user() { return user; }, set user(v) { user = v; updateHUD(); } };
+  if (!ok) await routeNoXR();
+}).catch(e => $('msg').textContent = 'Could not load the room: ' + e.message);
+</script>
+</body>
+</html>

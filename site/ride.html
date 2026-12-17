@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ride &amp; Hunt · Namma Space</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.19.0/dist/tabler-icons.min.css">
+<style>
+  :root { --gold: #f2c14e; --teal: #3fd7b0; --green: #2bb673; --ink: #eef4ef; --mut: #93ada8; --gl: rgba(242,193,78,.22); --red: #ff6b6b; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; color: var(--ink); font-family: Inter, system-ui, sans-serif; }
+  body {
+    min-height: 100vh; background-color: #040b0c;
+    background-image: radial-gradient(ellipse at 30% 20%, rgba(43,182,115,.12), transparent 55%), radial-gradient(ellipse at 50% 30%, transparent 40%, rgba(0,0,0,.55) 100%), repeating-conic-gradient(#050d0e 0 25%, #040b0c 0 50%);
+    background-size: auto, auto, 96px 96px; background-attachment: fixed;
+  }
+  a { color: inherit; }
+  #brand { position: fixed; top: 24px; left: 34px; text-decoration: none; color: var(--ink); z-index: 5; }
+  #brand b { font-family: Anton, sans-serif; font-weight: 400; font-size: 22px; letter-spacing: .06em; }
+  #brand div { color: var(--mut); font-size: 13px; margin-top: 4px; }
+  #nav2 { position: fixed; top: 26px; right: 34px; display: flex; gap: 20px; font-size: 12.5px; letter-spacing: .08em; text-transform: uppercase; z-index: 5; }
+  #nav2 a { color: var(--ink); text-decoration: none; opacity: .75; }
+  #nav2 a:hover, #nav2 a.on { opacity: 1; color: var(--gold); }
+  main { display: grid; grid-template-columns: minmax(300px, 440px) minmax(340px, 620px); gap: 56px; align-items: start; justify-content: center; padding: 120px 34px 60px; }
+  .k { color: var(--gold); font-size: 12px; letter-spacing: .22em; text-transform: uppercase; font-weight: 600; }
+  h1 { font-family: Anton, sans-serif; font-weight: 400; font-size: clamp(54px, 7vw, 104px); line-height: .96; margin: 12px 0 16px; letter-spacing: .01em; }
+  h1 span { color: var(--gold); }
+  .lead p { color: var(--mut); font-size: 15px; line-height: 1.6; margin: 0 0 14px; }
+  .lead p b { color: var(--ink); }
+  .how { list-style: none; padding: 0; margin: 18px 0 0; display: grid; gap: 10px; }
+  .how li { display: flex; gap: 12px; align-items: flex-start; color: var(--mut); font-size: 14px; line-height: 1.5; }
+  .how li i { color: var(--gold); font-size: 20px; margin-top: 1px; }
+  .how li b { color: var(--ink); }
+  .glass { background: rgba(6,24,26,.62); border: 1px solid var(--gl); border-radius: 16px; backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); box-shadow: 0 18px 40px rgba(0,0,0,.35); }
+  .card { padding: 20px; }
+  .step { display: flex; align-items: baseline; gap: 10px; margin: 0 0 12px; }
+  .step .n { font-family: Anton, sans-serif; color: var(--gold); font-size: 22px; }
+  .step h2 { font-family: Anton, sans-serif; font-weight: 400; font-size: 24px; letter-spacing: .03em; margin: 0; }
+  .rooms { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 22px; }
+  .room { border: 1px solid rgba(255,255,255,.08); border-radius: 12px; overflow: hidden; cursor: pointer; background: rgba(255,255,255,.03); text-align: left; padding: 0; color: var(--ink); font: inherit; }
+  .room img { display: block; width: 100%; aspect-ratio: 4/3; object-fit: cover; filter: saturate(.85) brightness(.8); }
+  .room div { padding: 7px 9px 9px; font-size: 12.5px; font-weight: 600; }
+  .room small { display: block; color: var(--mut); font-weight: 500; font-size: 11px; margin-top: 2px; }
+  .room.on { border-color: var(--gold); box-shadow: 0 0 0 1px var(--gold); }
+  .room.on img { filter: none; }
+  .eta { display: flex; align-items: center; gap: 16px; margin-bottom: 8px; }
+  .eta b { font-family: Anton, sans-serif; font-weight: 400; font-size: 46px; color: var(--gold); min-width: 130px; font-variant-numeric: tabular-nums; }
+  .eta b small { font-size: 18px; color: var(--mut); margin-left: 4px; }
+  input[type=range] { flex: 1; accent-color: var(--gold); height: 28px; }
+  .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+  .btn { font: 600 14px Inter, sans-serif; color: var(--ink); background: rgba(255,255,255,.04); border: 1px solid var(--gl); border-radius: 99px; padding: 11px 17px; text-decoration: none; cursor: pointer; display: inline-flex; gap: 8px; align-items: center; }
+  .btn:hover { border-color: var(--gold); }
+  .btn.main { background: var(--gold); color: #0a1f1f; border-color: var(--gold); box-shadow: 0 6px 22px rgba(242,193,78,.25); }
+  .btn.main:disabled { opacity: .45; box-shadow: none; cursor: default; }
+  .note { color: var(--mut); font-size: 12.5px; line-height: 1.5; margin: 6px 0 22px; }
+  .tiers { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 18px; }
+  .tier { border: 1px solid rgba(255,255,255,.08); border-radius: 12px; padding: 11px 11px 12px; background: rgba(255,255,255,.02); opacity: .5; transition: all .25s; }
+  .tier .t { font-size: 11px; letter-spacing: .14em; text-transform: uppercase; color: var(--mut); font-weight: 600; }
+  .tier h3 { font-family: Anton, sans-serif; font-weight: 400; font-size: 19px; letter-spacing: .03em; margin: 4px 0 4px; }
+  .tier p { margin: 0; color: var(--mut); font-size: 12px; line-height: 1.4; }
+  .tier.on { opacity: 1; border-color: var(--gold); background: rgba(242,193,78,.08); }
+  .tier.on .t { color: var(--gold); }
+  .plan { padding: 14px 16px; border-radius: 12px; background: rgba(43,182,115,.08); border: 1px solid rgba(43,182,115,.35); font-size: 14px; line-height: 1.55; color: #cfe9df; margin-bottom: 16px; }
+  .plan b { color: var(--ink); }
+  .bar { display: flex; height: 10px; border-radius: 6px; overflow: hidden; margin: 10px 0 6px; background: rgba(255,255,255,.06); }
+  .bar i { display: block; height: 100%; }
+  .legend { display: flex; gap: 14px; font-size: 11.5px; color: var(--mut); flex-wrap: wrap; }
+  .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 5px; vertical-align: -1px; }
+  .demo { margin-top: 16px; font-size: 12px; color: var(--mut); }
+  .demo kbd { font: 600 11px Inter; border: 1px solid rgba(255,255,255,.2); border-radius: 5px; padding: 1px 5px; color: var(--ink); }
+  @media (max-width: 960px) {
+    main { grid-template-columns: 1fr; gap: 26px; padding: 96px 18px 40px; }
+    #nav2 { display: none; }
+    .rooms, .tiers { grid-template-columns: repeat(2, 1fr); }
+    h1 { font-size: 58px; }
+  }
+</style>
+</head>
+<body>
+<a id="brand" href="index.html"><b>NAMMA SPACE</b><div>Team CheckMate · Ride &amp; Hunt</div></a>
+<nav id="nav2"><a href="index.html">Home</a><a href="grid.html">Escape Grid</a><a class="on" href="ride.html">Ride &amp; Hunt</a><a href="room.html?room=1">Explore rooms</a><a href="ar.html">AR</a><a href="process.html">How it works</a></nav>
+
+<main>
+  <section class="lead">
+    <div class="k">Concept demo · waiting for a cab</div>
+    <h1>PLAY THE<br><span>WAIT.</span></h1>
+    <p>Your cab is <b>minutes away</b> and you're inside a mall. Instead of staring at the map, play a short escape hunt in the scanned building. It's sized to your driver's ETA, and it <b>ends at your pickup point</b>.</p>
+    <ul class="how">
+      <li><i class="ti ti-clock-hour-4"></i><div><b>Sized to the ETA.</b> The hunt is planned around the driver's arrival time, minus your walk to the pickup and a safety margin.</div></li>
+      <li><i class="ti ti-route"></i><div><b>Never late.</b> The walk to the pickup is measured along the real walkable path, and the game calls you out in time.</div></li>
+      <li><i class="ti ti-ticket"></i><div><b>A reward for escaping.</b> Escape before the driver arrives to win a ride coupon (demo).</div></li>
+    </ul>
+  </section>
+
+  <section class="glass card">
+    <div class="step"><span class="n">1</span><h2>Where are you waiting?</h2></div>
+    <div class="rooms" id="rooms"></div>
+
+    <div class="step"><span class="n">2</span><h2>Your driver's ETA</h2></div>
+    <div class="eta"><b id="etaTxt">8<small>min</small></b><input type="range" id="eta" min="1" max="25" step="1" value="8" aria-label="Driver ETA in minutes"></div>
+    <div class="row"><button class="btn" id="book"><i class="ti ti-car"></i>Simulate a booking</button></div>
+    <p class="note">In a real ride app this comes from the booking. Here you set it yourself for the demo.</p>
+
+    <div class="step"><span class="n">3</span><h2>Your hunt</h2></div>
+    <div class="tiers" id="tiers"></div>
+    <div class="plan" id="plan"></div>
+    <div class="row"><a class="btn main" id="go" href="#"><i class="ti ti-player-play"></i>Start</a><a class="btn" href="grid.html"><i class="ti ti-layout-grid"></i>Escape Grid</a></div>
+    <p class="demo">In the game, <kbd>[</kbd> and <kbd>]</kbd> make the driver 1 min early or late, to show the hunt adapting.</p>
+  </section>
+</main>
+
+<script>
+const $ = id => document.getElementById(id);
+// the scanned rooms (same order as room.html); pieces = riddles in each room's objects file
+const ROOMS = [
+  { i: 5, name: 'Auditorium + Corridor', thumb: 'venue/auditorium_thumb.jpg', pieces: 4, walk: 25, venue: 'venue/auditorium.json', pickup: 'lift in the corridor' },
+  { i: 1, name: 'Our room',     thumb: 'thumb_room1.jpg', pieces: 9, walk: 4 },
+  { i: 2, name: 'Hostel room',  thumb: 'thumb_room2.jpg', pieces: 8, walk: 4 },
+  { i: 3, name: 'Guitar room',  thumb: 'thumb_room3.jpg', pieces: 4, walk: 4 },
+  { i: 4, name: 'Peacock room', thumb: 'thumb_room4.jpg', pieces: 6, walk: 3 }];
+const MARGIN = 45;   // seconds kept spare at the pickup (same as the game)
+// tiers by the time you can actually play: ETA - walk to the pickup - margin
+const TIERS = [
+  { key: 'now',     t: 'under 2 min to play', name: 'Go now',        n: 0,   d: 'No game. Straight to the pickup with a live route.', min: -1e9 },
+  { key: 'express', t: '2-5 min',             name: 'Express hunt',  n: 2,   d: '2 pieces near you. A quick riddle or two.',        min: 120 },
+  { key: 'short',   t: '5-12 min',            name: 'Short hunt',    n: 4,   d: '4 pieces and a small jigsaw at the pickup door.',  min: 300 },
+  { key: 'full',    t: '12+ min',             name: 'Full escape',   n: 99,  d: 'Every piece in the room, the full escape room.',   min: 720 }];
+let room = ROOMS[0];
+function render() {
+  const eta = +$('eta').value * 60;
+  $('etaTxt').innerHTML = $('eta').value + '<small>min</small>';
+  $('rooms').innerHTML = ROOMS.map(r => `<button class="room${r === room ? ' on' : ''}" data-i="${r.i}"><img src="${r.thumb}" alt=""><div>${r.name}<small>${r.pieces} pieces hidden</small></div></button>`).join('');
+  document.querySelectorAll('.room').forEach(b => b.onclick = () => { room = ROOMS.find(r => r.i === +b.dataset.i); render(); });
+  const play = eta - room.walk - MARGIN;
+  const tier = [...TIERS].reverse().find(t => play >= t.min);
+  const n = Math.min(tier.n, room.pieces);
+  $('tiers').innerHTML = TIERS.map(t => `<div class="tier${t === tier ? ' on' : ''}"><div class="t">${t.t}</div><h3>${t.name}</h3><p>${t.d}</p></div>`).join('');
+  const pct = s => Math.max(0, 100 * s / eta).toFixed(1) + '%';
+  $('plan').innerHTML = (tier.key === 'now'
+      ? `Your driver is <b>${$('eta').value} min</b> away: not enough for a hunt. We'll route you straight to the ${room.pickup || `pickup point in the <b>${room.name}</b>`}.`
+      : `<b>${tier.name}</b> in the <b>${room.name}</b>: find <b>${n} piece${n > 1 ? 's' : ''}</b>. About <b>${Math.floor(play / 60)} min</b> to play, then the game calls you to the ${room.pickup || 'pickup point'} with ${MARGIN} s to spare.`)
+    + `<div class="bar"><i style="width:${pct(Math.max(0, play))};background:#2bb673"></i><i style="width:${pct(room.walk)};background:#3fd7b0"></i><i style="width:${pct(MARGIN)};background:#f2c14e"></i></div>
+       <div class="legend"><span><i style="background:#2bb673"></i>Play</span><span><i style="background:#3fd7b0"></i>Walk to pickup</span><span><i style="background:#f2c14e"></i>Spare</span></div>`;
+  const rid = Date.now().toString(36);
+  $('go').href = `room.html?${room.venue ? 'venue=' + room.venue : 'room=' + room.i}&ride=${eta}&n=${tier.key === 'now' ? 0 : n}&rid=${rid}`;
+  $('go').innerHTML = tier.key === 'now' ? '<i class="ti ti-route"></i>Take me to the pickup' : '<i class="ti ti-player-play"></i>Start the ' + tier.name.toLowerCase();
+}
+$('eta').oninput = render;
+$('book').onclick = () => { $('eta').value = 2 + Math.floor(Math.random() * 20); render(); };
+render();
+</script>
+</body>
+</html>

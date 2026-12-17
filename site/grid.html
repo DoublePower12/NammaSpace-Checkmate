@@ -1,0 +1,1206 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Escape Grid · Namma Space</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Creepster&family=Special+Elite&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.19.0/dist/tabler-icons.min.css">
+<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<style>
+  :root {
+    /* team CheckMate colours */
+    --bg: #061d21; --bg2: #08262b; --stone: #0f3d44; --stone2: #145058;
+    --exit: #2bb673; --exit-l: #7df0b5; --amber: #f2c94c; --blood: #ff6b6b; --bone: #ddf3ea;
+    --text: #eaf7f1; --muted: #9cc9ba; --line: rgba(43,182,115,.38); --panel: rgba(8,38,43,.9);
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; color: var(--text); font-family: Inter, system-ui, sans-serif; }
+  body {
+    min-height: 100vh; background-color: var(--bg);
+    /* the CheckMate checkerboard, lit like a dark escape room */
+    background-image:
+      radial-gradient(ellipse at 50% 18%, rgba(43,182,115,.16), transparent 55%),
+      radial-gradient(ellipse at 50% 50%, transparent 35%, rgba(2,10,12,.75) 100%),
+      repeating-conic-gradient(#08262b 0 25%, #061d21 0 50%);
+    background-size: auto, auto, 56px 56px; background-attachment: fixed;
+  }
+  body::after { content: ''; position: fixed; inset: 0; pointer-events: none; z-index: 1;
+    background: radial-gradient(ellipse at center, transparent 50%, rgba(0,0,0,.7) 100%); }
+  a { color: inherit; }
+  .creep { font-family: Creepster, Impact, sans-serif; font-weight: 400; letter-spacing: .05em; }
+  .type { font-family: 'Special Elite', 'Courier New', monospace; }
+  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; box-shadow: 0 0 0 1px rgba(0,0,0,.6), 0 18px 40px rgba(0,0,0,.55), inset 0 0 40px rgba(0,0,0,.45); }
+  @keyframes flick { 0%, 18%, 22%, 60%, 64%, 100% { opacity: 1; } 20%, 62% { opacity: .35; } }
+  @keyframes flow { to { stroke-dashoffset: -44; } }
+  @keyframes pulse { 0%, 100% { opacity: .55; } 50% { opacity: 1; } }
+
+  nav { position: sticky; top: 0; z-index: 20; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 20px;
+        background: rgba(6,29,33,.88); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); border-bottom: 1px solid rgba(43,182,115,.25); }
+  .brand { display: flex; align-items: center; gap: 10px; text-decoration: none; }
+  .mark { width: 34px; height: 34px; border-radius: 6px; background: #0f3d44; border: 2px solid var(--exit); color: var(--exit-l); display: grid; place-items: center; font: 700 11px Inter; letter-spacing: .04em; box-shadow: 0 0 14px rgba(43,182,115,.5); }
+  .brand b { font-family: Creepster, Impact, sans-serif; font-weight: 400; letter-spacing: .08em; font-size: 22px; color: var(--bone); }
+  .links { display: flex; gap: 4px; flex-wrap: wrap; justify-content: flex-end; }
+  .links a { text-decoration: none; font-size: 13.5px; font-weight: 500; padding: 8px 12px; border-radius: 8px; color: var(--muted); display: inline-flex; gap: 6px; align-items: center; }
+  .links a:hover, .links a.on { color: var(--exit-l); background: rgba(43,182,115,.08); }
+  @media (max-width: 760px) { .links a span { display: none; } .links a { padding: 8px; font-size: 18px; } }
+
+  main { position: relative; z-index: 2; max-width: 1200px; margin: 0 auto; padding: 22px 16px 60px; }
+  header { text-align: center; margin-bottom: 18px; }
+  .sign { display: inline-flex; align-items: center; gap: 8px; font: 700 12px Inter; letter-spacing: .18em; color: var(--exit-l); border: 2px solid var(--exit); border-radius: 4px; padding: 6px 12px;
+          background: #08262b; box-shadow: 0 0 22px rgba(43,182,115,.45), inset 0 0 12px rgba(43,182,115,.25); animation: flick 7s infinite; }
+  h1 { margin: 12px 0 4px; font-size: clamp(52px, 10vw, 96px); line-height: .9; color: var(--bone); text-shadow: 0 0 30px rgba(227,75,75,.35), 0 4px 0 #000; }
+  h1 span { color: var(--blood); }
+  .sub { color: var(--muted); max-width: 680px; margin: 10px auto 0; line-height: 1.55; font-size: 15px; }
+  .ctas { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin-top: 18px; }
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; border: 1px solid var(--line); background: #0f3d44; color: var(--text);
+         padding: 12px 16px; border-radius: 10px; font: 600 14px Inter, sans-serif; cursor: pointer; text-decoration: none; transition: transform .1s, border-color .2s, box-shadow .2s; }
+  .btn:hover { border-color: var(--exit); box-shadow: 0 0 18px rgba(43,182,115,.25); }
+  .btn:active { transform: translateY(1px); }
+  .btn.main { background: var(--exit); border-color: var(--exit); color: #08262b; box-shadow: 0 4px 0 #17855a, 0 0 24px rgba(43,182,115,.35); }
+  .btn.red { background: #3a0f0f; border-color: rgba(227,75,75,.6); color: #ffd9d9; }
+  .btn.wide { width: 100%; }
+  .btn.sm { padding: 8px 10px; font-size: 12.5px; }
+
+  .search { position: relative; max-width: 560px; margin: 16px auto 0; }
+  .search input { width: 100%; height: 46px; border-radius: 10px; border: 1px solid var(--line); background: #061d21; color: var(--text); padding: 0 14px 0 42px; font: 500 15px Inter; }
+  .search input:focus { outline: none; border-color: var(--exit); box-shadow: 0 0 16px rgba(43,182,115,.25); }
+  .search > i { position: absolute; left: 14px; top: 13px; color: var(--muted); font-size: 19px; }
+  .results { position: absolute; left: 0; right: 0; top: 52px; z-index: 30; max-height: 320px; overflow: auto; padding: 6px; text-align: left; }
+  .results.hidden { display: none; }
+  .results a { display: flex; gap: 10px; align-items: center; padding: 9px 10px; border-radius: 8px; text-decoration: none; }
+  .results a:hover, .results a.on { background: rgba(43,182,115,.1); }
+  .results small { color: var(--muted); margin-left: auto; font-size: 12px; }
+
+  .layout { display: grid; grid-template-columns: minmax(0, 1fr) 330px; gap: 18px; align-items: start; margin-top: 22px; }
+  @media (max-width: 920px) { .layout { grid-template-columns: 1fr; } }
+
+  /* ===== the grid ===== */
+  .boardWrap { padding: 18px; }
+  .board { position: relative; display: grid; grid-template-columns: repeat(4, 1fr); gap: 34px; }
+  @media (max-width: 600px) { .board { gap: 16px; } .boardWrap { padding: 10px; } }
+  .tile { position: relative; aspect-ratio: 1; border-radius: 10px; overflow: hidden; z-index: 3; border: 2px solid #145058;
+          background: linear-gradient(145deg, #0f3d44, #061d21); box-shadow: 0 10px 22px rgba(0,0,0,.6), inset 0 0 30px rgba(0,0,0,.7); transition: transform .15s, box-shadow .2s, border-color .2s; }
+  .tile .num { position: absolute; top: 7px; left: 8px; z-index: 4; font: 700 10px Inter; letter-spacing: .14em; color: var(--muted); text-shadow: 0 1px 2px #000; }
+  .tile.room { cursor: pointer; }
+  .tile.room img { width: 100%; height: 100%; object-fit: cover; display: block; filter: saturate(.55) contrast(1.1) brightness(.62) sepia(.2); transition: filter .3s; }
+  .tile.room:hover { transform: translateY(-3px) scale(1.02); border-color: var(--exit); box-shadow: 0 14px 30px rgba(0,0,0,.7), 0 0 26px rgba(43,182,115,.3); }
+  .tile.room:hover img { filter: saturate(.9) brightness(.85); }
+  .tile.room::after { content: ''; position: absolute; inset: 0; background: radial-gradient(circle at 50% 40%, transparent 30%, rgba(0,0,0,.65)); pointer-events: none; }
+  .tile .cap { position: absolute; left: 0; right: 0; bottom: 0; z-index: 4; padding: 26px 9px 8px; background: linear-gradient(transparent, rgba(0,0,0,.92)); }
+  .tile .cap b { display: block; font-size: 13.5px; } .tile .cap small { color: var(--muted); font-size: 11px; }
+  .lock { position: absolute; top: 7px; right: 7px; z-index: 4; font: 700 10.5px Inter; letter-spacing: .06em; padding: 3px 8px; border-radius: 4px; background: rgba(58,15,15,.9); color: #ffb3b3; border: 1px solid rgba(227,75,75,.6); }
+  @keyframes shake { 0%,100% { transform: translateX(0); } 20%,60% { transform: translateX(-7px); } 40%,80% { transform: translateX(7px); } }
+  .tile.shake { animation: shake .4s; }
+  #lockMsg { position: fixed; left: 50%; bottom: 28px; transform: translateX(-50%); z-index: 60; background: #3a0f0f; color: #ffd9d9; border: 1px solid var(--blood); padding: 10px 16px; border-radius: 10px; font-weight: 600; box-shadow: 0 0 24px rgba(255,107,107,.35); }
+  .tile.next { border-color: var(--exit); box-shadow: 0 0 0 3px rgba(43,182,115,.15), 0 0 30px rgba(43,182,115,.35); }
+  .tile.next .lock { background: #08262b; color: var(--exit-l); border-color: var(--exit); animation: pulse 1.6s infinite; }
+  .tile.escaped { border-color: var(--amber); }
+  .tile.escaped img { filter: saturate(.9) brightness(.8); }
+  .stamp { position: absolute; left: 50%; top: 44%; z-index: 5; transform: translate(-50%, -50%) rotate(-14deg); font: 400 22px Creepster, Impact; letter-spacing: .08em; color: var(--amber);
+           border: 3px solid var(--amber); border-radius: 6px; padding: 2px 10px; background: rgba(0,0,0,.45); text-shadow: 0 0 10px rgba(240,168,48,.6); }
+  .tile.soon { cursor: default; border-style: dashed; }
+  .tile.soon img { filter: grayscale(1) brightness(.4) blur(1px); }
+  .tile.slot { display: grid; place-items: center; text-align: center; padding: 10px; border: 2px dashed rgba(156,201,186,.25); background: rgba(6,29,33,.55); }
+  .tile.slot i { font-size: 26px; color: rgba(156,201,186,.5); }
+  .tile.slot b { display: block; font-size: 12px; color: var(--muted); margin-top: 6px; font-weight: 600; }
+  .tile.slot small { display: block; font-size: 10.5px; color: rgba(156,201,186,.7); margin-top: 3px; line-height: 1.35; }
+  .tile.endpoint { display: grid; place-items: center; text-align: center; }
+  .tile.start { border-color: #145058; background: radial-gradient(circle, #0f3d44, #061d21); }
+  .tile.start i { font-size: 36px; color: var(--bone); }
+  .tile.exit { border-color: var(--exit); background: radial-gradient(circle at 50% 30%, #0f4a2c, #061d21 75%); box-shadow: 0 0 30px rgba(43,182,115,.3), inset 0 0 40px rgba(0,0,0,.6); }
+  .tile.exit .exitSign { font: 700 clamp(14px, 2.4vw, 22px) Inter; letter-spacing: .14em; color: #eafff2; background: #0e5c2e; border: 2px solid var(--exit-l); padding: 4px 12px; border-radius: 3px;
+           box-shadow: 0 0 22px rgba(43,182,115,.8); text-shadow: 0 0 10px #b8ffd4; animation: flick 6s infinite; }
+  .tile.endpoint b { display: block; font: 400 clamp(16px, 2.6vw, 22px) Creepster, Impact; letter-spacing: .1em; margin-top: 8px; color: var(--bone); }
+  .tile.onroute { box-shadow: 0 0 0 3px var(--amber), 0 0 34px rgba(240,168,48,.45); }
+  .avatars { position: absolute; left: 7px; bottom: 44px; z-index: 6; display: flex; gap: 3px; }
+  .bean { width: 16px; height: 20px; border-radius: 8px 8px 5px 5px; border: 2px solid #000; position: relative; box-shadow: 0 0 8px currentColor; }
+  .bean::after { content: ''; position: absolute; right: 1px; top: 4px; width: 8px; height: 5px; border-radius: 4px; background: #bfe6ff; border: 1px solid #000; }
+  .doneDots { position: absolute; right: 7px; bottom: 44px; z-index: 6; display: flex; gap: 3px; }
+  .doneDots i { width: 9px; height: 9px; border-radius: 50%; border: 1px solid #000; display: block; }
+
+  svg.halls { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 1; pointer-events: none; overflow: visible; }
+  .hall-glow { stroke: rgba(43,182,115,.55); stroke-width: 26; stroke-linecap: round; filter: url(#blur); }
+  .hall { stroke: #0f3d44; stroke-width: 14; stroke-linecap: round; }
+  .hall-flow { stroke: var(--exit-l); stroke-width: 4.5; stroke-linecap: round; stroke-dasharray: 6 16; animation: flow 1.3s linear infinite; filter: drop-shadow(0 0 4px #2bb673); }
+  .hall-flow.dim { opacity: .5; animation-duration: 2.6s; stroke: #9cc9ba; filter: drop-shadow(0 0 3px #f2c94c); }
+  .route { stroke: var(--amber); stroke-width: 6; stroke-linecap: round; stroke-dasharray: 2 14; fill: none; filter: drop-shadow(0 0 6px #f2c94c); animation: flow 1s linear infinite; }
+
+  .legend { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 16px; font-size: 12px; color: var(--muted); }
+  .legend span { display: inline-flex; align-items: center; gap: 6px; }
+  .sw { width: 14px; height: 14px; border-radius: 4px; display: inline-block; }
+  .note { font-size: 11.5px; color: var(--muted); margin-top: 10px; line-height: 1.55; }
+
+  /* ===== side ===== */
+  .side { padding: 16px; display: grid; gap: 14px; position: sticky; top: 76px; }
+  .side h2 { margin: 0; font-size: 26px; color: var(--bone); }
+  .stat { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .stat div { background: #061d21; border: 1px solid rgba(43,182,115,.25); border-radius: 8px; padding: 10px; }
+  .stat small { color: var(--muted); font-size: 11px; display: block; }
+  .stat b { font: 400 30px Creepster, Impact; letter-spacing: .05em; color: var(--amber); }
+  .stat b.red { color: var(--blood); text-shadow: 0 0 10px rgba(227,75,75,.5); }
+  .note2 { background: #efe3c2; color: #2a2116; border-radius: 3px; padding: 12px; font: 14px/1.5 'Special Elite', monospace; transform: rotate(-.7deg); box-shadow: 0 8px 16px rgba(0,0,0,.5); }
+  .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .algo { font-size: 12px; color: var(--muted); line-height: 1.5; }
+  .tabs { display: flex; gap: 6px; }
+  .tabs button { flex: 1; border: 1px solid rgba(43,182,115,.25); background: #061d21; color: var(--muted); padding: 8px; border-radius: 8px; font: 600 12.5px Inter; cursor: pointer; }
+  .tabs button.on { color: var(--exit-l); border-color: var(--exit); background: #0f3d44; }
+  .field { display: grid; gap: 5px; font-size: 12px; color: var(--muted); }
+  .field input { height: 40px; border-radius: 8px; border: 1px solid var(--line); background: #061d21; color: var(--text); padding: 0 12px; font: 500 14px Inter; }
+  .field input:focus { outline: none; border-color: var(--exit); }
+  .code { font: 700 30px 'Special Elite', monospace; letter-spacing: .3em; color: var(--exit-l); text-align: center; padding: 8px; background: #061d21; border: 1px dashed var(--exit); border-radius: 8px; text-shadow: 0 0 12px rgba(43,182,115,.6); }
+  .players { display: grid; gap: 6px; }
+  .player { display: flex; align-items: center; gap: 9px; padding: 7px 9px; background: #061d21; border: 1px solid rgba(43,182,115,.2); border-radius: 8px; font-size: 13px; }
+  .player small { margin-left: auto; color: var(--muted); font-size: 11.5px; text-align: right; }
+  .msg { font-size: 12.5px; color: var(--muted); line-height: 1.5; }
+  .msg.err { color: #ffb3b3; }
+  .hidden { display: none !important; }
+
+  .how { margin-top: 26px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+  @media (max-width: 760px) { .how { grid-template-columns: 1fr; } }
+  .how .panel { padding: 14px; }
+  .how i { font-size: 24px; color: var(--exit); }
+  .how b { display: block; margin: 6px 0 4px; }
+  .how small { color: var(--muted); line-height: 1.5; font-size: 12.5px; }
+  footer { position: relative; z-index: 2; text-align: center; color: var(--muted); font-size: 12.5px; padding: 0 16px 30px; }
+
+  /* room opened inside a shared game */
+  #play { position: fixed; inset: 0; z-index: 100; background: #000; }
+  #play iframe { width: 100%; height: 100%; border: 0; display: block; }
+  .win { position: fixed; inset: 0; z-index: 90; display: grid; place-items: center; background: rgba(0,0,0,.7); }
+  .win .panel { padding: 24px; text-align: center; max-width: 400px; }
+  .win h3 { margin: 0; font: 400 44px Creepster, Impact; color: var(--exit-l); text-shadow: 0 0 20px rgba(43,182,115,.6); }
+  .modal { position: fixed; inset: 0; z-index: 95; display: grid; place-items: center; background: rgba(0,0,0,.7); padding: 16px; }
+  .modal .panel { padding: 18px; width: min(460px, 100%); display: grid; gap: 12px; }
+  .modal h3 { margin: 0; font: 400 28px Creepster, Impact; color: var(--bone); }
+  ol.steps { margin: 0; padding-left: 20px; color: var(--muted); font-size: 13px; line-height: 1.6; }
+  ol.steps b { color: var(--text); }
+
+  /* ================= v36: one continuous scroll — door → through it → the splat grid ================= */
+  :root { --gold: #f2c14e; --teal: #3fd7b0; --ink: #eef4ef; --mut: #93ada8; --gl: rgba(242,193,78,.22); }
+  html { scroll-behavior: smooth; }
+  body {
+    background-color: #040b0c;
+    /* checkerboard, barely there */
+    background-image: radial-gradient(ellipse at 50% 30%, transparent 40%, rgba(0,0,0,.55) 100%), repeating-conic-gradient(#050d0e 0 25%, #040b0c 0 50%);
+    background-size: auto, 96px 96px; background-attachment: fixed;
+  }
+  body::after { display: none; }
+  body.lensy, body.lensy a, body.lensy button, body.lensy input { cursor: none; }
+  canvas#gl { position: fixed; inset: 0; width: 100%; height: 100%; display: block; z-index: 0; }
+  #flash { position: fixed; inset: 0; z-index: 1; pointer-events: none; opacity: 0; background: radial-gradient(circle at 50% 50%, #fff6dc, #f2c14e 55%, rgba(242,193,78,.0) 100%); }
+  .fix { position: fixed; z-index: 6; }
+  #brand { top: 24px; left: 34px; text-decoration: none; color: var(--ink); }
+  #brand b { font-family: Anton, sans-serif; font-weight: 400; font-size: 22px; letter-spacing: .06em; }
+  #brand div { color: var(--mut); font-size: 13px; margin-top: 4px; }
+  nav#nav2 { position: fixed; background: none; border: 0; padding: 0; backdrop-filter: none; -webkit-backdrop-filter: none; justify-content: flex-end; }
+  #nav2 { top: 26px; right: 34px; display: flex; gap: 20px; font-size: 12.5px; letter-spacing: .08em; text-transform: uppercase; }
+  #nav2 a { color: var(--ink); text-decoration: none; opacity: .75; }
+  #nav2 a:hover, #nav2 a.on { opacity: 1; color: var(--gold); }
+  #steps { left: 34px; bottom: 26px; display: flex; gap: 16px; font-size: 13px; color: var(--mut); }
+  #steps a { color: inherit; text-decoration: none; padding-bottom: 6px; border-bottom: 2px solid transparent; transition: all .3s; cursor: pointer; }
+  #steps a.on { color: var(--ink); border-color: var(--gold); }
+  #bar { right: 34px; bottom: 32px; width: 160px; height: 2px; background: rgba(255,255,255,.12); }
+  #bar i { display: block; height: 100%; width: 0; background: var(--gold); }
+
+  /* left-hand shade so text always reads over the 3D */
+  body::before { content: ''; position: fixed; left: 0; top: 0; bottom: 0; width: 50%; z-index: 1; pointer-events: none;
+                 background: linear-gradient(90deg, rgba(4,11,12,.8), rgba(4,11,12,.35) 62%, transparent); }
+  main#story { position: relative; z-index: 2; max-width: none; margin: 0; padding: 0; pointer-events: none; }
+  main#story section { min-height: 140vh; padding: 0 34px; display: flex; align-items: flex-start; }
+  main#story section.tall { min-height: 460vh; }
+  main#story section.last { min-height: 110vh; }
+  .col { position: sticky; top: 0; height: 100vh; display: flex; flex-direction: column; justify-content: center; max-width: 470px; padding-top: 50px; gap: 0; }
+  .col.wide { max-width: 420px; position: relative; height: auto; min-height: 100vh; padding-bottom: 40px; }
+  .col > * { pointer-events: auto; }
+  .k { color: var(--gold); font-size: 12px; letter-spacing: .22em; text-transform: uppercase; font-weight: 600; }
+  h1.big, main#story h2 { font-family: Anton, sans-serif; font-weight: 400; margin: 12px 0 14px; line-height: .98; letter-spacing: .01em; color: var(--ink); }
+  h1.big { font-size: clamp(64px, 10.5vw, 146px); }
+  h1.big span { color: var(--gold); }
+  main#story h2 { font-size: clamp(36px, 4.4vw, 56px); }
+  main#story p { color: var(--mut); font-size: 15px; line-height: 1.6; margin: 0 0 18px; }
+  main#story p b { color: var(--ink); }
+  .reveal > * { opacity: 0; transform: translateY(24px); transition: opacity .7s, transform .7s; }
+  .reveal.in > * { opacity: 1; transform: none; }
+  .reveal.in > *:nth-child(2) { transition-delay: .08s; } .reveal.in > *:nth-child(3) { transition-delay: .16s; } .reveal.in > *:nth-child(4) { transition-delay: .24s; } .reveal.in > *:nth-child(5) { transition-delay: .32s; }
+
+  /* buttons + search, same as the home page */
+  .ctas, .btns { display: flex; flex-wrap: wrap; gap: 10px; justify-content: flex-start; margin: 0; }
+  .btn { font: 600 14px Inter, sans-serif; color: var(--ink); background: rgba(255,255,255,.04); border: 1px solid var(--gl); border-radius: 99px; padding: 12px 18px; text-decoration: none; backdrop-filter: blur(6px); box-shadow: none; }
+  .btn i { font-size: 16px; }
+  .btn:hover { border-color: var(--gold); box-shadow: none; }
+  .btn.main { background: var(--gold); color: #0a1f1f; border-color: var(--gold); box-shadow: 0 6px 22px rgba(242,193,78,.25); }
+  .btn.red { background: rgba(120,30,30,.35); }
+  .search { max-width: 100%; margin: 16px 0 0; }
+  .search input { border-radius: 99px; background: rgba(6,24,26,.6); border-color: var(--gl); backdrop-filter: blur(8px); }
+  .search input:focus { border-color: var(--gold); box-shadow: none; }
+  .results { background: rgba(6,24,26,.95); }
+  .glass, .panel { background: rgba(6,24,26,.62); border: 1px solid var(--gl); border-radius: 16px; backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); box-shadow: 0 18px 40px rgba(0,0,0,.35); }
+
+  /* the run panel (same controls as before, new look) */
+  .side { position: static; padding: 16px; gap: 12px; }
+  .side h2 { font-size: 26px !important; margin: 0 !important; }
+  .stat div, .tabs button, .field input, .player, .code { background: rgba(255,255,255,.03); border-color: rgba(255,255,255,.08); }
+  .stat b { font-family: Anton, sans-serif; color: var(--gold); letter-spacing: .02em; }
+  .stat b.red { color: var(--ink); text-shadow: none; }
+  .tabs button.on { color: var(--gold); border-color: var(--gold); background: rgba(242,193,78,.08); }
+  .note2 { font-size: 13px; }
+  .creep, .win h3, .modal h3 { font-family: Anton, sans-serif !important; letter-spacing: .02em; }
+
+  /* the route readout in section 03 */
+  .route { padding: 14px 16px; font-size: 13px; color: var(--mut); }
+  .route b { color: var(--ink); }
+  .bar2 { height: 3px; border-radius: 3px; background: rgba(255,255,255,.1); margin-bottom: 10px; overflow: hidden; }
+  .bar2 i { display: block; height: 100%; width: 0; background: var(--gold); box-shadow: 0 0 10px var(--gold); }
+  .legend2 { display: flex; gap: 16px; margin-top: 14px; font-size: 12px; color: var(--mut); }
+  .legend2 i { display: inline-block; width: 18px; height: 3px; border-radius: 2px; vertical-align: middle; margin-right: 6px; }
+  .legend2 i.dash { background: repeating-linear-gradient(90deg, #93ada8 0 4px, transparent 4px 7px); }
+
+  /* the old 2D board still runs the game underneath; it just isn't shown */
+  #hiddenBoard { position: absolute; left: -10000px; top: 0; width: 900px; visibility: hidden; pointer-events: none; }
+
+  /* magnifying glass */
+  #lens { position: fixed; z-index: 8; width: 180px; height: 180px; margin: -90px 0 0 -90px; border-radius: 50%; pointer-events: none; display: none;
+          border: 5px solid #d9b24a; box-shadow: 0 0 0 2px rgba(0,0,0,.55), inset 0 0 18px rgba(0,0,0,.55), 0 10px 30px rgba(0,0,0,.45); transition: transform .2s; }
+  #lens::after { content: ''; position: absolute; width: 16px; height: 78px; left: 144px; top: 146px; border-radius: 8px;
+          background: linear-gradient(90deg,#3a2a12,#6b4d1e 45%,#2a1e0c); transform: rotate(-45deg); transform-origin: top center; box-shadow: 0 6px 14px rgba(0,0,0,.5); }
+  #lens::before { content: ''; position: absolute; inset: 10px; border-radius: 50%; background: radial-gradient(circle at 32% 28%, rgba(255,255,255,.22), rgba(255,255,255,0) 38%); }
+  #lens.small { transform: scale(.4); }
+  #tip { position: fixed; z-index: 7; pointer-events: none; padding: 7px 11px; border-radius: 8px; background: rgba(6,24,26,.92); border: 1px solid var(--gl); font: 600 12.5px Inter; color: var(--ink); display: none; }
+  @media (max-width: 760px) {
+    #nav2, #lens, #bar { display: none; }
+    main#story section { padding: 0 20px; }
+    .col { justify-content: flex-end; padding-bottom: 80px; }
+    body::before { width: 100%; background: linear-gradient(0deg, rgba(4,11,12,.85), rgba(4,11,12,.2) 60%, transparent); }
+    h1.big { font-size: 76px; }
+    main#story section.tall .col { justify-content: flex-start; padding-top: 96px; }
+    main#story section.tall .col > p { display: none; }
+    .col.wide { justify-content: flex-start; padding-top: 96px; }
+    #s0 .col { padding-bottom: 70px; }
+    #s0 h1.big { font-size: 64px; margin: 8px 0 10px; }
+    #s0 p { font-size: 14px; margin-bottom: 14px; }
+    .ctas .btn { padding: 10px 14px; font-size: 13px; }
+    .ctas a[href^="room.html"] { display: none; }
+    .search { margin-top: 12px; }
+    .k { font-size: 11px; letter-spacing: .16em; }
+    main#story h2 { font-size: 36px; }
+    #steps { left: 20px; bottom: 18px; }
+    .side { padding: 12px; }
+  }
+</style>
+</head>
+<body>
+<canvas id="gl"></canvas>
+<div id="flash"></div>
+<a id="brand" class="fix" href="index.html"><b>NAMMA SPACE</b><div>Team CheckMate · Escape Grid</div></a>
+<nav id="nav2" class="fix"><a href="index.html">Home</a><a class="on" href="grid.html">Escape Grid</a><a href="ride.html">Ride &amp; Hunt</a><a href="room.html?room=1">Explore rooms</a><a href="plan.html">Floor plans</a><a href="ar.html">AR</a><a href="process.html">How it works</a><a href="home.html">All pages</a></nav>
+<div id="steps" class="fix"></div>
+<div id="bar" class="fix"><i></i></div>
+
+<main id="story">
+  <section id="s0"><div class="col reveal">
+    <div class="k">01 · Techfest IIT Bombay · Namma Space · Round 3</div>
+    <h1 class="big">ESCAPE<br><span>GRID</span></h1>
+    <p>Every tile is someone's real room, scanned with a phone and rebuilt in 3D. Solve the riddles, find the golden pieces, open every door. Each level has more pieces: 4 in the first room, 9 in the last.</p>
+    <div class="ctas">
+      <a class="btn main" id="bPlay" href="#"><i class="ti ti-player-play"></i>Play next room</a>
+      <button class="btn" id="bHost"><i class="ti ti-users-group"></i>Host a game</button>
+      <button class="btn" id="bJoin"><i class="ti ti-login-2"></i>Join with a code</button>
+      <a class="btn" href="ride.html" title="Waiting for a cab? Play a hunt sized to the driver's ETA"><i class="ti ti-car"></i>Ride &amp; Hunt</a>
+      <a class="btn" href="room.html?room=1" title="Free roam: no game, just walk, search and get routed"><i class="ti ti-search"></i>Explore &amp; search rooms</a>
+    </div>
+    <div class="search">
+      <i class="ti ti-search"></i>
+      <input id="q" placeholder="Search any room: guitar, desk lamp, window…" autocomplete="off" aria-label="Search every object in every room">
+      <div class="results panel hidden" id="results"></div>
+    </div>
+  </div></section>
+
+  <section id="s1"><div class="col reveal">
+    <div class="k">02 · Step inside</div>
+    <h2>Walk through<br>the door.</h2>
+    <p>Behind it, every room is waiting: real rooms, filmed on a phone, rebuilt as millions of tiny coloured splats.</p>
+  </div></section>
+
+  <section id="s2" class="tall"><div class="col reveal">
+    <div class="k">03 · The grid</div>
+    <h2>One grid.<br>Everyone's rooms.</h2>
+    <p>Each tile is a real Gaussian-splat scan. The rooms aren't parts of one building: the grid links them, and the open slots wait for your friends' rooms. Keep scrolling: <b>A*</b> walks the corridors from <b>Start</b> to <b>EXIT</b>.</p>
+    <div class="route glass"><div class="bar2"><i id="routeBar"></i></div><div id="escNote">Tap a room to play it.</div></div>
+    <div class="legend2"><span><i style="background:#3fd7b0"></i>Corridor</span><span><i style="background:#f2c14e"></i>Way out</span><span><i class="dash"></i>Open slot</span></div>
+  </div></section>
+
+  <section id="s3"><div class="col reveal wide">
+    <div class="k">04 · Your run</div>
+    <h2>Find the pieces.<br>Beat the clock.</h2>
+    <aside class="panel side">
+      <div class="tabs" id="mpTabs"><button class="on" data-t="solo">Solo run</button><button data-t="mp">Play with friends</button></div>
+
+      <div id="soloBox" style="display:grid;gap:14px">
+        <h2 class="creep">Your run</h2>
+        <div class="stat">
+          <div><small>Rooms escaped</small><b id="sEsc">0/4</b></div>
+          <div><small>Time in the grid</small><b class="red" id="sTime">0:00</b></div>
+        </div>
+        <div class="note2" id="sNext">You wake up in a room you don't recognise…</div>
+        <div class="row2">
+          <button class="btn" id="bRoute"><i class="ti ti-route"></i>Show the way out</button>
+          <button class="btn" id="bReset"><i class="ti ti-refresh"></i>New game</button>
+        </div>
+        <div class="algo" id="sAlgo">The way out is found with A* over the corridors. Inside each room, <b>Guide me</b> runs A* again on the scan's walls-and-furniture map at 10 cm cells.</div>
+      </div>
+
+      <div id="mpBox" class="hidden" style="display:grid;gap:12px">
+        <h2 class="creep">Play with friends</h2>
+        <div id="mpIdle" style="display:grid;gap:10px">
+          <label class="field">Your name<input id="myName" maxlength="14" placeholder="e.g. Riri"></label>
+          <button class="btn main wide" id="bHost2"><i class="ti ti-crown"></i>Host a game</button>
+          <div class="row2" style="grid-template-columns:1fr auto">
+            <label class="field">Game code<input id="joinCode" maxlength="6" placeholder="ABC123" style="text-transform:uppercase;letter-spacing:.2em"></label>
+            <button class="btn" id="bJoin2" style="align-self:end;height:40px">Join</button>
+          </div>
+          <div class="msg">The host makes a game and gets a code. Friends join with the code, everyone sees each other on the grid and inside the rooms, and each player can add their own scanned room to the grid.</div>
+        </div>
+        <div id="mpLive" class="hidden" style="display:grid;gap:10px">
+          <div class="msg" id="mpRole"></div>
+          <div class="code" id="mpCode">------</div>
+          <div class="row2"><button class="btn sm" id="bCopy"><i class="ti ti-link"></i>Copy invite link</button><button class="btn sm red" id="bLeave"><i class="ti ti-door-exit"></i>Leave</button></div>
+          <div class="players" id="players"></div>
+          <button class="btn wide" id="bAddRoom"><i class="ti ti-square-plus"></i>Add my room to the grid</button>
+        </div>
+        <div class="msg" id="mpMsg"></div>
+      </div>
+    </aside>
+  </div></section>
+
+  <section id="s4"><div class="col reveal">
+    <div class="k">05 · Play with friends</div>
+    <h2>Lock your friends<br>in your room.</h2>
+    <p>Host a game, share the code, and everyone sees each other on the grid and inside the rooms. Each player can add their own scanned room to an open slot.</p>
+    <div class="btns"><button class="btn main" id="goFriends">Host or join a game</button></div>
+  </div></section>
+
+  <section id="s5" class="last"><div class="col reveal">
+    <div class="k">06 · The way out</div>
+    <h2>The door is open.<br>Walk out.</h2>
+    <p>Play in your browser, or stand in the real room and play it in AR with your phone's camera.</p>
+    <div class="btns"><button class="btn main" id="goPlay">Play next room</button><a class="btn" href="ar.html">Play in AR</a></div>
+  </div></section>
+</main>
+<div id="hiddenBoard" aria-hidden="true"><section class="panel boardWrap">
+      <div class="board" id="board"><svg class="halls" id="halls"><defs><filter id="blur" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="5"/></filter></defs><g id="hallG"></g></svg></div>
+      <div class="legend">
+        <span><i class="sw" style="background:var(--exit);box-shadow:0 0 8px var(--exit)"></i>Glowing corridor: the way on</span>
+        <span><i class="sw" style="background:#3a0f0f;border:1px solid var(--blood)"></i>Not escaped yet</span>
+        <span><i class="sw" style="border:2px solid var(--amber)"></i>Escaped</span>
+        <span><i class="sw" style="border:2px dashed rgba(156,201,186,.6)"></i>Open slot for a friend's room</span>
+      </div>
+      <p class="note" id="boardNote">Team CheckMate · The rooms aren't parts of one building: each one is a different person's room, linked only by the grid. Open slots fill up when friends add their own scanned rooms to a hosted game.</p>
+    </section></div>
+<div id="lens"></div>
+
+<footer style="display:none">Namma Space · Techfest IIT Bombay 2026 · Team CheckMate · <a href="about.html">How we built it</a></footer>
+
+<div class="win hidden" id="win"><div class="panel">
+  <h3>You got out!</h3>
+  <p id="winText"></p>
+  <button class="btn main" id="bAgain"><i class="ti ti-refresh"></i>Play again</button>
+</div></div>
+
+<div class="modal hidden" id="addModal"><div class="panel">
+  <h3>Add your room</h3>
+  <ol class="steps">
+    <li>Upload your scan (<b>.splat</b> or <b>.ply</b>) somewhere public that allows downloads from other sites, e.g. your own Netlify site or a GitHub release, and paste the link.</li>
+    <li>Press <b>Set up clues</b>. In your room, use <b>Tag an object</b>: tag 6 objects as <b>Clue</b> with a riddle each, and the door as <b>Exit</b>.</li>
+    <li>Come back here and press <b>Add to grid</b>. Everyone in the game gets your room and its riddles.</li>
+  </ol>
+  <label class="field">Room name<input id="arName" maxlength="24" placeholder="e.g. Mukunthan's room"></label>
+  <label class="field">Link to the scan<input id="arSrc" placeholder="https://…/my_room.splat"></label>
+  <div class="msg" id="arMsg"></div>
+  <div class="row2"><button class="btn" id="arSetup"><i class="ti ti-map-pin-plus"></i>Set up clues</button><button class="btn main" id="arAdd"><i class="ti ti-check"></i>Add to grid</button></div>
+  <button class="btn sm" id="arClose">Cancel</button>
+</div></div>
+
+<div id="play" class="hidden"></div>
+
+<script>
+/* =====================================================================
+   ROOMS ON THE GRID
+   Real scanned rooms first, then rooms other players add in a hosted game.
+   The grid is a snake: START → room → room → … → EXIT, one corridor each.
+   ===================================================================== */
+const BASE_ROOMS = [
+  { key: 'Guitar room', label: 'Guitar room', href: 'room.html?room=3', img: 'thumb_room3.jpg', dims: '5.4 × 4.4 m', objects: 'objects3.json' },
+  { key: 'Peacock room', label: 'Peacock room', href: 'room.html?room=4', img: 'thumb_room4.jpg', dims: '3.7 × 3.8 m', objects: 'objects4.json' },
+  { key: 'Hostel room', label: 'Hostel room', href: 'room.html?room=2', img: 'thumb_room2.jpg', dims: '5.8 × 6.8 m', objects: 'objects2.json' },
+  { key: 'Our room', label: 'Our room', href: 'room.html?room=1', img: 'thumb_room1.jpg', dims: '6.9 × 4.8 m', objects: 'objects1.json' }
+];
+const COLS = 4;
+const store = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} } };
+const loadG = () => { try { return JSON.parse(store.get('ns-game') || '{}'); } catch (e) { return {}; } };
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+let G = loadG();
+
+function allRooms() {
+  const extra = (mp.rooms || []).map(r => ({ key: r.name, label: r.name, owner: r.owner, src: r.src, img: '', dims: 'added by ' + r.owner, custom: true, objectsData: r.objects }));
+  return BASE_ROOMS.concat(extra);
+}
+function cells() {
+  // START, rooms…, EXIT, then open slots to fill the last row
+  const list = [{ kind: 'start' }].concat(allRooms().map(r => ({ kind: r.soon ? 'soon' : 'room', r })), [{ kind: 'exit' }]);
+  const n = Math.max(8, Math.ceil(list.length / COLS) * COLS);
+  // EXIT stays at the end of the snake; slots go in front of it so the corridor runs through them
+  while (list.length < n) list.splice(list.length - 1, 0, { kind: 'slot' });
+  return list;
+}
+// snake order → grid position
+function pos(i) { const r = Math.floor(i / COLS), c = i % COLS; return [r, r % 2 ? COLS - 1 - c : c]; }
+
+const board = $('board'), hallG = $('hallG');
+let tiles = [], order = [];
+function escapedSet() {
+  if (mp.role !== 'solo' && mp.players[mp.me]) return new Set(mp.players[mp.me].escaped || []);
+  return new Set(Object.keys((loadG().escaped) || {}));
+}
+function build() {
+  [...board.querySelectorAll('.tile')].forEach(t => t.remove());
+  order = cells(); tiles = [];
+  const grid = order.map((c, i) => ({ c, i, p: pos(i) })).sort((a, b) => a.p[0] - b.p[0] || a.p[1] - b.p[1]);
+  const done = escapedSet();
+  let nextFound = false, roomNo = 0;
+  order.forEach(c => { if (c.kind === 'room' || c.kind === 'soon') c.no = ++roomNo; });
+  grid.forEach(({ c, i }) => {
+    const el = document.createElement('div'); el.className = 'tile';
+    if (c.kind === 'room') {
+      const R = c.r, ok = done.has(R.key), isNext = !ok && !nextFound;
+      if (isNext) nextFound = true;
+      el.classList.add('room'); if (ok) el.classList.add('escaped'); if (isNext) el.classList.add('next');
+      el.innerHTML = `<span class="num">ROOM ${c.no}</span>${R.img ? `<img src="${R.img}" alt="${esc(R.label)}">` : `<div style="position:absolute;inset:0;display:grid;place-items:center;font-size:40px;color:#3a3f3b"><i class="ti ti-door"></i></div>`}
+        <span class="lock">${ok ? '' : isNext ? 'START HERE' : 'ENTER'}</span>${ok ? '<span class="stamp">ESCAPED</span>' : ''}
+        <div class="avatars"></div><div class="doneDots"></div>
+        <div class="cap"><b>${esc(R.label)}</b><small>${!R.custom && c.no <= 4 ? 'Level ' + c.no + ' · ' + ['Easy', 'Medium', 'Hard', 'Expert'][c.no - 1] + ' · ' + [4, 6, 8, 9][c.no - 1] + ' pieces · ' : ''}${esc(R.dims || '')}</small></div>`;
+      if (ok) el.querySelector('.lock').remove();
+      el.onclick = () => {
+        openRoom(R);
+      };
+    } else if (c.kind === 'soon') {
+      el.classList.add('room', 'soon');
+      el.innerHTML = `<span class="num">ROOM ${c.no}</span><img src="${c.r.img}" alt=""><span class="lock" style="background:#1a1a12;color:#e9d9a8;border-color:#6b5a2a">COMING SOON</span><div class="cap"><b>${esc(c.r.label)}</b><small>Filmed · 3D still training</small></div>`;
+    } else if (c.kind === 'start') {
+      el.classList.add('endpoint', 'start'); el.innerHTML = '<div><i class="ti ti-door-enter"></i><b>Start</b></div>';
+    } else if (c.kind === 'exit') {
+      el.classList.add('endpoint', 'exit'); el.innerHTML = '<div><span class="exitSign">EXIT</span><b>Way out</b></div>';
+    } else {
+      el.classList.add('slot');
+      el.innerHTML = `<div><i class="ti ti-ghost-2"></i><b>Open slot</b><small>${mp.role === 'solo' ? 'Host a game: friends add their rooms here' : 'Add your room to fill it'}</small></div>`;
+      if (mp.role !== 'solo') { el.style.cursor = 'pointer'; el.onclick = () => openAdd(); }
+    }
+    board.appendChild(el); tiles[i] = el;
+  });
+  setTimeout(drawHalls, 30);
+  renderPlayersOnBoard();
+}
+function centre(i) { const el = tiles[i], b = board.getBoundingClientRect(), t = el.getBoundingClientRect(); return [t.left - b.left + t.width / 2, t.top - b.top + t.height / 2]; }
+let routeIdx = null;
+function drawHalls() {
+  const done = escapedSet(); let h = '';
+  // a corridor is bright up to the first room you still have to escape, dim after it
+  let open = true;
+  for (let i = 0; i < order.length - 1; i++) {
+    const p = centre(i), q = centre(i + 1);
+    const c = order[i];
+    if (c.kind === 'room' && !done.has(c.r.key)) open = false;
+    const d = `M${p[0]},${p[1]} L${q[0]},${q[1]}`;
+    h += `<path class="hall-glow" d="${d}" style="opacity:${open ? 1 : .45}"/><path class="hall" d="${d}"/><path class="hall-flow${open ? '' : ' dim'}" d="${d}"/>`;
+  }
+  if (routeIdx) h += `<polyline class="route" points="${routeIdx.map(i => centre(i).join(',')).join(' ')}"/>`;
+  hallG.innerHTML = h;
+}
+addEventListener('resize', drawHalls);
+
+/* ---------- A* over the corridors (the way out) ---------- */
+function astar() {
+  const n = order.length, goal = n - 1, nb = i => [i - 1, i + 1].filter(j => j >= 0 && j < n);
+  const hz = i => { const a = pos(i), b = pos(goal); return Math.abs(a[0] - b[0]) + Math.abs(a[1] - b[1]); };
+  const g = { 0: 0 }, came = {}, open = [0], seen = [];
+  while (open.length) {
+    open.sort((x, y) => (g[x] + hz(x)) - (g[y] + hz(y)));
+    const cur = open.shift(); seen.push(cur); if (cur === goal) break;
+    for (const j of nb(cur)) { const ng = g[cur] + 1; if (g[j] === undefined || ng < g[j]) { g[j] = ng; came[j] = cur; if (!open.includes(j)) open.push(j); } }
+  }
+  const path = [goal]; while (path[0] !== 0) { const p = came[path[0]]; if (p === undefined) return { path: null, seen }; path.unshift(p); }
+  return { path, seen };
+}
+async function showWayOut() {
+  tiles.forEach(t => t && t.classList.remove('onroute')); routeIdx = null; drawHalls();
+  const { path, seen } = astar();
+  for (const i of path) { tiles[i].classList.add('onroute'); routeIdx = path.slice(0, path.indexOf(i) + 1); drawHalls(); await new Promise(r => setTimeout(r, 120)); }
+  const done = escapedSet(), locked = path.filter(i => order[i].kind === 'room' && !done.has(order[i].r.key));
+  $('sAlgo').innerHTML = `A* checked <b>${seen.length}</b> tiles; the way out is <b>${path.length - 1}</b> corridors long.` +
+    (locked.length ? ` Not escaped yet: ${locked.map(i => order[i].r.label).join(', ')}.` : ' You escaped every room on the way!');
+  if (!locked.length) {
+    const s = loadG(); if (!s.finished) { s.finished = Date.now(); store.set('ns-game', JSON.stringify(s)); }
+    const secs = Math.round((s.finished - (s.t0 || s.finished)) / 1000);
+    $('winText').textContent = `You escaped every room in ${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')}.`;
+    setTimeout(() => $('win').classList.remove('hidden'), 400);
+  }
+}
+
+/* ---------- solo run panel ---------- */
+let lockT = 0;
+function lockMsg(t) { let m = document.getElementById('lockMsg'); if (!m) { m = document.createElement('div'); m.id = 'lockMsg'; document.body.appendChild(m); } m.innerHTML = t; m.style.display = ''; clearTimeout(lockT); lockT = setTimeout(() => m.style.display = 'none', 2600); }
+function nextRoom() { const done = escapedSet(); return allRooms().find(r => !r.soon && !done.has(r.key)); }
+function render() {
+  G = loadG();
+  const rooms = allRooms().filter(r => !r.soon), done = escapedSet();
+  $('sEsc').textContent = rooms.filter(r => done.has(r.key)).length + '/' + rooms.length;
+  const nx = nextRoom();
+  if (nx) {
+    $('sNext').innerHTML = done.size ? `The door creaks open. Next: <b>${esc(nx.label)}</b>. Find its pieces and solve the puzzle on the door.`
+      : `You wake up in <b>${esc(nx.label)}</b>. Puzzle pieces are hidden on things in this room. Solve the riddles to find them.`;
+    $('bPlay').onclick = e => { e.preventDefault(); openRoom(nx); }; $('bPlay').style.display = '';
+  } else {
+    $('sNext').innerHTML = 'Every door is open. Press <b>Show the way out</b> and walk free.';
+    $('bPlay').style.display = 'none';
+  }
+  build();
+}
+function tickTime() {
+  const s0 = loadG(); let s = 0;
+  if (s0.t0 && Date.now() - s0.t0 < 12 * 3600e3 || s0.finished) s = Math.round(((s0.finished || Date.now()) - s0.t0) / 1000);
+  $('sTime').textContent = Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
+}
+function reset() { store.set('ns-game', '{}'); routeIdx = null; $('win').classList.add('hidden'); render(); }
+$('bRoute').onclick = showWayOut;
+$('bReset').onclick = () => { if (confirm('Start a new game? Your progress will be cleared.')) reset(); };
+$('bAgain').onclick = reset;
+
+/* ---------- opening a room ---------- */
+function roomURL(R, extra) {
+  const base = R.custom ? 'room.html?src=' + encodeURIComponent(R.src) + '&name=' + encodeURIComponent(R.key) : R.href;
+  return base + '&game=1' + (extra || '');
+}
+function openRoom(R, extra) {
+  if (R.soon) return;
+  if (R.custom && R.objectsData) { try { sessionStorage.setItem('ns-room-objects:' + R.key, JSON.stringify(R.objectsData)); } catch (e) {} }
+  const url = roomURL(R, extra);
+  if (mp.role === 'solo') { location.href = url; return; }
+  // in a shared game the room opens on top of the grid, so the connection to the other players stays alive
+  const box = $('play'); box.innerHTML = `<iframe src="${url}" allow="fullscreen; xr-spatial-tracking" title="${esc(R.label)}"></iframe>`;
+  box.classList.remove('hidden'); document.body.style.overflow = 'hidden';
+}
+function closeRoom() { $('play').classList.add('hidden'); $('play').innerHTML = ''; document.body.style.overflow = ''; mpPose(null); render(); }
+
+/* ---------- search every room ---------- */
+let index = [];
+async function buildIndex() {
+  const out = [];
+  for (const R of allRooms()) {
+    if (R.soon) continue;
+    let list = [];
+    try { list = R.custom ? (R.objectsData || []) : await (await fetch(R.objects)).json(); } catch (e) {}
+    list.forEach(o => out.push({ name: o.name, cat: o.door ? 'Exit' : o.cat, room: R }));
+    out.push({ name: R.label, cat: 'Room', room: R, isRoom: true });
+  }
+  index = out;
+}
+function lev(a, b) { const m = a.length, n = b.length, d = Array.from({ length: m + 1 }, (_, i) => [i]); for (let j = 1; j <= n; j++) d[0][j] = j;
+  for (let i = 1; i <= m; i++) for (let j = 1; j <= n; j++) d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); return d[m][n]; }
+function score(q, name) {
+  const n = name.toLowerCase(); if (n.includes(q)) return n.startsWith(q) ? 0 : 1;
+  return Math.min(...n.split(/[\s()]+/).filter(Boolean).map(w => lev(q, w.slice(0, q.length + 1)))) + 1.5;
+}
+let sel = 0, hits = [];
+function showResults() {
+  const q = $('q').value.trim().toLowerCase(), box = $('results');
+  if (!q) { box.classList.add('hidden'); return; }
+  hits = index.map(h => ({ h, s: score(q, h.name) })).filter(x => x.s <= 2.6).sort((a, b) => a.s - b.s).slice(0, 8).map(x => x.h);
+  sel = 0;
+  box.innerHTML = hits.length ? hits.map((h, i) => `<a href="#" data-i="${i}" class="${i ? '' : 'on'}"><i class="ti ${h.isRoom ? 'ti-door' : 'ti-map-pin'}"></i><span>${esc(h.name)}</span><small>${h.isRoom ? 'room' : esc(h.room.label)}</small></a>`).join('')
+    : '<div class="msg" style="padding:10px">Nothing called that in any room.</div>';
+  box.classList.remove('hidden');
+  box.querySelectorAll('a').forEach(a => a.onclick = e => { e.preventDefault(); go(hits[+a.dataset.i]); });
+}
+function go(h) {
+  if (!h) return;
+  const extra = h.isRoom ? '' : '&goto=' + encodeURIComponent(h.name);
+  // search is a free-roam jump: no game card in the way
+  if (mp.role === 'solo') { location.href = (h.room.custom ? roomURL(h.room).replace('&game=1', '') : h.room.href) + extra; return; }
+  openRoom(h.room, extra);
+}
+$('q').addEventListener('input', showResults);
+$('q').addEventListener('keydown', e => {
+  const links = [...$('results').querySelectorAll('a')];
+  if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); sel = (sel + (e.key === 'ArrowDown' ? 1 : -1) + links.length) % Math.max(1, links.length); links.forEach((a, i) => a.classList.toggle('on', i === sel)); }
+  if (e.key === 'Enter') { e.preventDefault(); go(hits[sel]); }
+  if (e.key === 'Escape') $('results').classList.add('hidden');
+});
+document.addEventListener('click', e => { if (!e.target.closest('.search')) $('results').classList.add('hidden'); });
+
+/* =====================================================================
+   PLAY WITH FRIENDS
+   Peer-to-peer with PeerJS (WebRTC). The host's browser is the server:
+   it keeps the player list, everyone's progress and the rooms people add,
+   and sends updates to everyone. The code is the host's peer id.
+   ===================================================================== */
+const PREFIX = 'namma-escape-grid-v1-';
+const COLORS = ['#e34b4b', '#3b82f6', '#22c55e', '#f472b6', '#f59e0b', '#eab308', '#a855f7', '#22d3ee', '#84cc16', '#f8fafc'];
+const mp = { role: 'solo', code: '', me: '', peer: null, conns: [], host: null, players: {}, rooms: [] };
+function myName() { const v = ($('myName').value || store.get('ns-name') || '').trim(); return v || 'Player'; }
+function setMsg(t, err) { $('mpMsg').textContent = t || ''; $('mpMsg').classList.toggle('err', !!err); }
+function newCode() { const A = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; let s = ''; for (let i = 0; i < 6; i++) s += A[Math.floor(Math.random() * A.length)]; return s; }
+function needPeer() { if (typeof Peer === 'undefined') { setMsg('Could not load the multiplayer library. Check your internet connection and refresh.', true); return false; } return true; }
+function showTab(t) {
+  document.querySelectorAll('#mpTabs button').forEach(b => b.classList.toggle('on', b.dataset.t === t));
+  $('soloBox').classList.toggle('hidden', t !== 'solo'); $('mpBox').classList.toggle('hidden', t !== 'mp');
+}
+document.querySelectorAll('#mpTabs button').forEach(b => b.onclick = () => showTab(b.dataset.t));
+$('bHost').onclick = () => { showTab('mp'); if (mp.role === 'solo') { $('myName').focus(); if ($('myName').value.trim()) host(); } };
+$('bJoin').onclick = () => { showTab('mp'); $('joinCode').focus(); };
+$('bHost2').onclick = host; $('bJoin2').onclick = () => join($('joinCode').value);
+$('joinCode').addEventListener('keydown', e => { if (e.key === 'Enter') join($('joinCode').value); });
+$('myName').value = store.get('ns-name') || '';
+$('myName').addEventListener('change', () => store.set('ns-name', $('myName').value.trim()));
+
+function addPlayer(id, name) {
+  if (!mp.players[id]) { const used = Object.values(mp.players).map(p => p.color); mp.players[id] = { id, name, color: COLORS.find(c => !used.includes(c)) || COLORS[0], escaped: [], room: null }; }
+  else mp.players[id].name = name;
+}
+function host() {
+  if (!needPeer()) return;
+  store.set('ns-name', myName());
+  const code = newCode(); setMsg('Creating the game…');
+  const peer = new Peer(PREFIX + code);
+  peer.on('open', () => {
+    Object.assign(mp, { role: 'host', code, me: 'host', peer, players: {}, rooms: [] });
+    addPlayer('host', myName());
+    goLive(); setMsg('Share the code. Friends can join any time.');
+  });
+  peer.on('connection', conn => {
+    conn.on('data', m => onHostData(conn, m));
+    conn.on('close', () => { delete mp.players[conn.peer]; mp.conns = mp.conns.filter(c => c !== conn); broadcast(); renderLive(); });
+    mp.conns.push(conn);
+  });
+  peer.on('error', e => setMsg(e.type === 'unavailable-id' ? 'That code is taken, try again.' : 'Connection problem: ' + (e.type || e), true));
+}
+function onHostData(conn, m) {
+  if (!m || !m.t) return;
+  if (m.t === 'hello') { addPlayer(conn.peer, String(m.name || 'Player').slice(0, 14)); conn.send({ t: 'welcome', you: conn.peer }); sendRooms(); }
+  const P = mp.players[conn.peer]; if (!P) return;
+  if (m.t === 'pose') Object.assign(P, { room: m.room, x: m.x, z: m.z, yaw: m.yaw, found: m.found, total: m.total });
+  if (m.t === 'escaped' && !P.escaped.includes(m.room)) P.escaped.push(m.room);
+  if (m.t === 'addRoom' && m.room && !mp.rooms.some(r => r.name === m.room.name)) { mp.rooms.push(Object.assign({}, m.room, { owner: P.name })); sendRooms(); render(); buildIndex(); }
+  broadcast(); renderLive();
+}
+function sendRooms() { mp.conns.forEach(c => c.open && c.send({ t: 'rooms', rooms: mp.rooms })); }
+function broadcast() { const msg = { t: 'players', players: mp.players }; mp.conns.forEach(c => c.open && c.send(msg)); }
+function join(code) {
+  code = String(code || '').trim().toUpperCase(); if (code.length < 4) { setMsg('Type the 6-letter code from the host.', true); return; }
+  if (!needPeer()) return;
+  store.set('ns-name', myName()); setMsg('Joining ' + code + '…');
+  const peer = new Peer();
+  peer.on('open', () => {
+    const conn = peer.connect(PREFIX + code, { reliable: true });
+    const t = setTimeout(() => { if (mp.role === 'solo') setMsg('No game found with that code. Check it with the host.', true); }, 9000);
+    conn.on('open', () => { clearTimeout(t); Object.assign(mp, { role: 'guest', code, peer, host: conn, players: {}, rooms: [] }); conn.send({ t: 'hello', name: myName() }); });
+    conn.on('data', m => {
+      if (!m || !m.t) return;
+      if (m.t === 'welcome') { mp.me = m.you; goLive(); setMsg('You are in. Play the rooms in any order.'); }
+      if (m.t === 'players') { mp.players = m.players; renderLive(); renderPlayersOnBoard(); sendToRoom(); }
+      if (m.t === 'rooms') { mp.rooms = m.rooms; render(); buildIndex(); }
+    });
+    conn.on('close', () => { setMsg('The host closed the game.', true); leave(true); });
+  });
+  peer.on('error', e => setMsg(e.type === 'peer-unavailable' ? 'No game found with that code.' : 'Connection problem: ' + (e.type || e), true));
+}
+function leave(silent) {
+  try { mp.peer && mp.peer.destroy(); } catch (e) {}
+  Object.assign(mp, { role: 'solo', code: '', me: '', peer: null, conns: [], host: null, players: {}, rooms: [] });
+  $('mpIdle').classList.remove('hidden'); $('mpLive').classList.add('hidden'); if (!silent) setMsg('');
+  history.replaceState(null, '', 'grid.html'); render(); buildIndex();
+}
+$('bLeave').onclick = () => leave();
+$('bCopy').onclick = () => { const u = location.origin + location.pathname + '?join=' + mp.code; (navigator.clipboard ? navigator.clipboard.writeText(u) : Promise.reject()).then(() => setMsg('Invite link copied.')).catch(() => setMsg(u)); };
+function goLive() {
+  $('mpIdle').classList.add('hidden'); $('mpLive').classList.remove('hidden');
+  $('mpCode').textContent = mp.code;
+  $('mpRole').innerHTML = mp.role === 'host' ? 'You are the <b>host</b>. Keep this tab open: your browser runs the game.' : 'Joined the game hosted by <b>' + esc((mp.players.host || {}).name || 'the host') + '</b>.';
+  renderLive(); render();
+}
+function renderLive() {
+  if (mp.role === 'solo') return;
+  const rooms = allRooms().filter(r => !r.soon).length;
+  $('players').innerHTML = Object.values(mp.players).map(p => `<div class="player"><span class="bean" style="background:${p.color};color:${p.color}"></span><b>${esc(p.name)}${p.id === mp.me ? ' (you)' : ''}${p.id === 'host' ? ' 👑' : ''}</b>
+    <small>${(p.escaped || []).length}/${rooms} escaped<br>${p.room ? 'in ' + esc(p.room) + (p.total ? ' · ' + p.found + '/' + p.total + ' pieces' : '') : 'on the grid'}</small></div>`).join('');
+  if (mp.role === 'host') $('mpRole').innerHTML = 'You are the <b>host</b>. Keep this tab open: your browser runs the game.';
+  renderPlayersOnBoard();
+}
+function renderPlayersOnBoard() {
+  order.forEach((c, i) => {
+    if (c.kind !== 'room' || !tiles[i]) return;
+    const av = tiles[i].querySelector('.avatars'), dd = tiles[i].querySelector('.doneDots'); if (!av) return;
+    const ps = Object.values(mp.players || {});
+    av.innerHTML = ps.filter(p => p.room === c.r.key).map(p => `<span class="bean" title="${esc(p.name)}" style="background:${p.color};color:${p.color}"></span>`).join('');
+    dd.innerHTML = ps.filter(p => (p.escaped || []).includes(c.r.key)).map(p => `<i title="${esc(p.name)} escaped" style="background:${p.color}"></i>`).join('');
+  });
+}
+// my own moves inside a room, coming up from the room page
+function mpPose(m) {
+  const me = mp.players[mp.me]; if (!me) return;
+  if (m) Object.assign(me, { room: m.room, x: m.x, z: m.z, yaw: m.yaw, found: m.found, total: m.total }); else me.room = null;
+  if (mp.role === 'host') { broadcast(); renderLive(); sendToRoom(); }
+  else if (mp.host && mp.host.open) mp.host.send(Object.assign({ t: 'pose' }, m || { room: null }));
+}
+function sendToRoom() {
+  const f = $('play').querySelector('iframe'); if (!f) return;
+  const players = Object.values(mp.players).filter(p => p.id !== mp.me && p.room).map(p => ({ name: p.name, color: p.color, room: p.room, x: p.x, z: p.z, yaw: p.yaw || 0 }));
+  try { f.contentWindow.postMessage({ ns: 1, type: 'players', players }, location.origin); } catch (e) {}
+}
+setInterval(() => { if (mp.role === 'host') { broadcast(); sendToRoom(); } }, 300);
+addEventListener('message', e => {
+  if (e.origin !== location.origin || !e.data || !e.data.ns) return;
+  const m = e.data;
+  if (m.type === 'close') closeRoom();
+  if (m.type === 'pose' && mp.role !== 'solo') mpPose(m);
+  if (m.type === 'escaped') {
+    if (mp.role === 'host') { const me = mp.players.host; if (me && !me.escaped.includes(m.room)) me.escaped.push(m.room); broadcast(); renderLive(); }
+    else if (mp.host && mp.host.open) { mp.host.send({ t: 'escaped', room: m.room }); const me = mp.players[mp.me]; if (me && !me.escaped.includes(m.room)) me.escaped.push(m.room); }
+    render();
+  }
+});
+
+/* ---------- add your own room ---------- */
+function openAdd() { $('addModal').classList.remove('hidden'); $('arMsg').textContent = ''; }
+function myClues(name) {
+  try { return JSON.parse(store.get('ns-pois:' + name) || '[]').filter(P => P.cat === 'Clue' || P.cat === 'Exit').map(P => Object.assign({}, P, P.cat === 'Exit' ? { door: true } : {})); } catch (e) { return []; }
+}
+$('bAddRoom').onclick = openAdd;
+$('arClose').onclick = () => $('addModal').classList.add('hidden');
+$('arSetup').onclick = () => {
+  const name = $('arName').value.trim(), src = $('arSrc').value.trim();
+  if (!name || !/^https?:\/\//.test(src)) { $('arMsg').textContent = 'Give the room a name and paste a full https:// link to the scan.'; return; }
+  window.open('room.html?src=' + encodeURIComponent(src) + '&name=' + encodeURIComponent(name), '_blank');
+  $('arMsg').textContent = 'Your room opened in a new tab. Tag 6 Clues (each with a riddle) and 1 Exit, then come back and press Add to grid.';
+};
+$('arAdd').onclick = () => {
+  const name = $('arName').value.trim(), src = $('arSrc').value.trim();
+  if (!name || !/^https?:\/\//.test(src)) { $('arMsg').textContent = 'Give the room a name and paste a full https:// link to the scan.'; return; }
+  const objects = myClues(name), clues = objects.filter(o => o.riddle).length, exit = objects.some(o => o.door);
+  if (clues < 1 || !exit) { $('arMsg').textContent = `Found ${clues} clue${clues === 1 ? '' : 's'} and ${exit ? 'an' : 'no'} exit for "${name}". Press Set up clues and tag them first (6 clues + 1 exit works best).`; return; }
+  const room = { name, src, objects };
+  if (mp.role === 'host') { if (!mp.rooms.some(r => r.name === name)) mp.rooms.push(Object.assign(room, { owner: mp.players.host.name })); sendRooms(); render(); buildIndex(); }
+  else if (mp.host && mp.host.open) mp.host.send({ t: 'addRoom', room });
+  $('addModal').classList.add('hidden'); setMsg(`"${name}" added with ${clues} clues.`);
+};
+
+/* ---------- start ---------- */
+render(); tickTime(); setInterval(tickTime, 1000); buildIndex();
+addEventListener('focus', () => { if (mp.role === 'solo') render(); });
+const J = new URLSearchParams(location.search).get('join');
+if (J) { showTab('mp'); $('joinCode').value = J.toUpperCase(); if ($('myName').value.trim()) join(J); else { $('myName').focus(); setMsg('Type your name, then press Join.'); } }
+</script>
+<div id="tip"></div>
+<script type="importmap">{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/" } }</script>
+<script type="module">
+/* =====================================================================
+   ONE CONTINUOUS SCROLL
+   01 a door made of dots → 02 it opens and you walk through →
+   03 the grid: every tile is a small Gaussian-splat copy of the real room,
+      with its picture floating above it; A* traces the way out as you scroll →
+   04–06 dot sculptures beside the run / friends / way-out panels.
+   The game itself is still the code above (build, openRoom, astar, …).
+   ===================================================================== */
+import * as THREE from 'three';
+import { MeshSurfaceSampler } from 'three/addons/math/MeshSurfaceSampler.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+
+const CAPTURE = new URLSearchParams(location.search).has('capture');
+const FROM_DOOR = location.search.includes('from=door') && !location.search.includes('join=');
+const $$ = id => document.getElementById(id);
+const MOBILE = matchMedia('(max-width:760px)').matches;
+const secs = [...document.querySelectorAll('#story > section')];
+
+// ---------------------------------------------------------------- page bits
+$$('steps').innerHTML = secs.map((_, i) => `<a data-i="${i}">0${i + 1}</a>`).join('');
+document.querySelectorAll('#steps a').forEach(a => a.onclick = () => secs[+a.dataset.i].scrollIntoView({ behavior: 'smooth' }));
+const io = new IntersectionObserver(es => es.forEach(e => e.target.classList.toggle('in', e.isIntersecting)), { threshold: .2 });
+document.querySelectorAll('.reveal').forEach(el => io.observe(el));
+const toRun = () => setTimeout(() => $$('s3').scrollIntoView({ behavior: 'smooth' }), 30);
+$$('bHost').addEventListener('click', toRun); $$('bJoin').addEventListener('click', toRun);
+$$('goFriends').onclick = () => { showTab('mp'); toRun(); };
+$$('goPlay').onclick = () => $$('bPlay').click();
+if (location.search.includes('join=')) setTimeout(toRun, 800);
+// arriving through the home page's door: start inside the doorway, then glide down onto the grid
+const secTop = s => { const i = Math.floor(s); return secs[i].offsetTop + (s - i) * secs[i].offsetHeight; };
+if (FROM_DOOR) {
+  history.replaceState(null, '', location.pathname);
+  document.documentElement.style.scrollBehavior = 'auto'; scrollTo(0, secTop(1.86));
+  setTimeout(() => { document.documentElement.style.scrollBehavior = ''; scrollTo({ top: secTop(2.44), behavior: 'smooth' }); }, 700);
+}
+
+// ---------------------------------------------------------------- renderer
+const renderer = new THREE.WebGLRenderer({ canvas: $$('gl'), antialias: !MOBILE, alpha: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, MOBILE ? 1.5 : 2)); renderer.setClearColor(0, 0); renderer.autoClear = false;
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(40, 1, .05, 200);
+const CX = MOBILE ? 0 : 2.6, CY = MOBILE ? 2.3 : 0;        // where the dot sculpture stands
+const FY = -1.75;                                          // floor level (bottom of the door)
+const PY = FY + 1.55;                                      // the glass plane the pictures lie on
+const BX = MOBILE ? 0 : 2.4, BZ = -13;                     // centre of the grid
+const S = 2.35;                                            // tile spacing
+
+// ---------------------------------------------------------------- dot sculptures (same as the preview the team liked)
+const N = MOBILE ? 22000 : 42000;
+const C = { gold: new THREE.Color('#f2c14e'), amber: new THREE.Color('#ff9d3a'), teal: new THREE.Color('#3fd7b0'), blue: new THREE.Color('#4a9dff'), ivory: new THREE.Color('#fff1d0') };
+function colored(geo, col) { if (geo.index) geo = geo.toNonIndexed(); const n = geo.attributes.position.count, a = new Float32Array(n * 3);
+  for (let i = 0; i < n; i++) col.toArray(a, i * 3); geo.setAttribute('color', new THREE.BufferAttribute(a, 3));
+  for (const k of Object.keys(geo.attributes)) if (!['position', 'normal', 'color'].includes(k)) geo.deleteAttribute(k); return geo; }
+function box(w, h, d, x, y, z, col) { const g = new THREE.BoxGeometry(w, h, d); g.translate(x, y, z); return colored(g, col); }
+function sample(parts, mix = .35) {
+  const s = new MeshSurfaceSampler(new THREE.Mesh(mergeGeometries(parts))).build();
+  const P = new Float32Array(N * 3), Cc = new Float32Array(N * 3), p = new THREE.Vector3(), n = new THREE.Vector3(), c = new THREE.Color();
+  for (let i = 0; i < N; i++) { s.sample(p, n, c); p.addScaledVector(n, (Math.random() - .5) * .05);
+    if (Math.random() < mix) c.copy(Math.random() < .5 ? C.blue : C.amber); c.multiplyScalar(.75 + Math.random() * .5); p.toArray(P, i * 3); c.toArray(Cc, i * 3); }
+  return { P, C: Cc };
+}
+function doorParts(open) {
+  const parts = [box(.18, 3.4, .22, -1.0, 0, 0, C.gold), box(.18, 3.4, .22, 1.0, 0, 0, C.gold), box(2.18, .2, .22, 0, 1.75, 0, C.gold)];
+  const leaf = new THREE.BoxGeometry(1.78, 3.25, .08); leaf.translate(.89, 0, 0); leaf.rotateY(-open); leaf.translate(-.91, -.04, .02); parts.push(colored(leaf, C.teal));
+  if (open > .3) { const light = new THREE.PlaneGeometry(1.8, 3.3); light.translate(0, -.04, -.05); parts.push(colored(light, C.ivory));
+    const spill = new THREE.PlaneGeometry(2.2, 2.6); spill.rotateX(-Math.PI / 2); spill.translate(.1, -1.75, 1.3); parts.push(colored(spill, C.amber)); }
+  else { const step = new THREE.PlaneGeometry(3.2, 1.6); step.rotateX(-Math.PI / 2); step.translate(0, -1.75, .7); parts.push(colored(step, C.blue)); }
+  return parts;
+}
+function pieceParts() {
+  const s = new THREE.Shape(), k = .055;
+  s.moveTo(-.1, -.1); s.lineTo(.1, -.1); s.lineTo(.1, -.03); s.absarc(.1 + k * .6, 0, k, Math.PI * 1.25, Math.PI * .75, false); s.lineTo(.1, .1);
+  s.lineTo(.03, .1); s.absarc(0, .1 + k * .6, k, Math.PI * 1.75, Math.PI * 1.25, false); s.lineTo(-.1, .1); s.lineTo(-.1, -.1);
+  const g = new THREE.ExtrudeGeometry(s, { depth: .05, bevelEnabled: true, bevelSize: .012, bevelThickness: .012, bevelSegments: 2 }).center();
+  g.scale(11, 11, 11); g.rotateZ(-.25); g.rotateY(-.35); return [colored(g, C.gold)];
+}
+function keyParts() {
+  const ring = new THREE.TorusGeometry(.62, .17, 12, 40); ring.translate(-1.55, 0, 0);
+  const parts = [colored(ring, C.gold), box(2.6, .2, .2, .4, 0, 0, C.gold), box(.18, .55, .2, 1.25, -.33, 0, C.teal), box(.18, .4, .2, .9, -.26, 0, C.teal), box(.18, .6, .2, 1.6, -.36, 0, C.teal)];
+  return parts.map(g => { g.rotateZ(.5); g.rotateY(-.4); return g; });
+}
+const shapes = [sample(doorParts(0)), sample(doorParts(1.15), .2), sample(pieceParts(), .2), sample(keyParts()), sample(doorParts(1.15), .2)];
+const geo = new THREE.BufferGeometry();
+const aA = new THREE.BufferAttribute(new Float32Array(N * 3), 3), aB = new THREE.BufferAttribute(new Float32Array(N * 3), 3);
+const cA = new THREE.BufferAttribute(new Float32Array(N * 3), 3), cB = new THREE.BufferAttribute(new Float32Array(N * 3), 3);
+const rnd = new Float32Array(N * 4); for (let i = 0; i < N * 4; i++) rnd[i] = Math.random();
+geo.setAttribute('position', aA); geo.setAttribute('pB', aB); geo.setAttribute('cA', cA); geo.setAttribute('cB', cB); geo.setAttribute('rnd', new THREE.BufferAttribute(rnd, 4));
+const mat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+  uniforms: { f: { value: 0 }, t: { value: 0 }, alpha: { value: 1 }, pr: { value: renderer.getPixelRatio() }, burst: { value: 1 } },
+  vertexShader: `attribute vec3 pB, cA, cB; attribute vec4 rnd; uniform float f, t, pr, burst; varying vec3 vC; varying float vA;
+    void main() {
+      float k = smoothstep(rnd.x * .35, .65 + rnd.x * .35, f);
+      vec3 p = mix(position, pB, k);
+      float b = sin(3.14159 * k) * burst;
+      vec3 dir = normalize(rnd.yzw * 2. - 1. + vec3(.0001));
+      p += dir * b * (.8 + rnd.x * 2.6);
+      p += vec3(sin(t * .7 + rnd.y * 40.), cos(t * .6 + rnd.z * 40.), sin(t * .5 + rnd.w * 40.)) * (.012 + b * .25);
+      vC = mix(cA, cB, k);
+      vec4 mv = modelViewMatrix * vec4(p, 1.); gl_Position = projectionMatrix * mv;
+      gl_PointSize = clamp((2.6 + rnd.y * 2.6) * pr * 3.4 / -mv.z, .9, 7. * pr);
+      vA = .55 + .45 * sin(t * 2. + rnd.x * 30.) * .5 + .25 * (1. - b); }`,
+  fragmentShader: `uniform float alpha; varying vec3 vC; varying float vA;
+    void main() { vec2 c = gl_PointCoord * 2. - 1.; float r = dot(c, c); if (r > 1.) discard; gl_FragColor = vec4(vC * 1.5, alpha * vA * (1. - r * r)); }` });
+const cloud = new THREE.Points(geo, mat); cloud.frustumCulled = false; scene.add(cloud);
+const MORPH = [[.5, 1.2], [2.7, 3.15], [3.55, 4.0], [4.5, 4.95]];
+let seg = -1;
+function load(k) { const a = shapes[k], b = shapes[k + 1]; aA.array.set(a.P); cA.array.set(a.C); aB.array.set(b.P); cB.array.set(b.C);
+  aA.needsUpdate = aB.needsUpdate = cA.needsUpdate = cB.needsUpdate = true; seg = k; }
+function morphAt(p) { let k = 0, f = 0;
+  for (let i = 0; i < MORPH.length; i++) { if (p >= MORPH[i][1]) k = i + 1; else if (p > MORPH[i][0]) { k = i; f = (p - MORPH[i][0]) / (MORPH[i][1] - MORPH[i][0]); break; } else break; }
+  if (k >= shapes.length - 1) { k = shapes.length - 2; f = 1; } return [k, f]; }
+
+const dust = (() => { const n = 1400, a = new Float32Array(n * 3); for (let i = 0; i < n; i++) a.set([(Math.random() - .5) * 30, (Math.random() - .5) * 12, 8 - Math.random() * 80], i * 3);
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(a, 3));
+  return new THREE.Points(g, new THREE.PointsMaterial({ color: 0xbfe7da, size: 1.5, sizeAttenuation: false, transparent: true, opacity: .3, depthWrite: false })); })();
+scene.add(dust);
+
+// ---------------------------------------------------------------- the grid of splat rooms
+const board = new THREE.Group(); scene.add(board);
+const MINI = { 1: 'mini1.splat', 2: 'mini2.splat', 3: 'mini3.splat', 4: 'mini4.splat' };
+const roomNo = R => { const m = /room=(\d+)/.exec(R && R.href || ''); return m ? +m[1] : 0; };
+let cells3 = [], cards = [], routeMesh = null, runner = null, routePts = [], routeLen = 0, splatsWanted = '';
+const imgCache = {};
+function img(src) { if (!imgCache[src]) { const im = new Image(); im.src = src; imgCache[src] = new Promise(r => { im.onload = () => r(im); im.onerror = () => r(null); }); } return imgCache[src]; }
+function roundRect(x, X, Y, W, H, r) { x.beginPath(); x.moveTo(X + r, Y); x.arcTo(X + W, Y, X + W, Y + H, r); x.arcTo(X + W, Y + H, X, Y + H, r); x.arcTo(X, Y + H, X, Y, r); x.arcTo(X, Y, X + W, Y, r); x.closePath(); }
+async function cardTex(cell, tex) {
+  const cv = tex.image, x = cv.getContext('2d'), W = cv.width, H = cv.height;
+  x.clearRect(0, 0, W, H);
+  roundRect(x, 6, 6, W - 12, H - 12, 22); x.fillStyle = 'rgba(6,24,26,.92)'; x.fill();
+  x.lineWidth = 6; x.strokeStyle = cell.state === 'escaped' ? '#f2c14e' : cell.state === 'next' ? '#3fd7b0' : 'rgba(242,193,78,.35)'; x.stroke();
+  const c = cell.c;
+  if (c.kind === 'room' || c.kind === 'soon') {
+    const im = c.r.img ? await img(c.r.img) : null;
+    x.save(); roundRect(x, 18, 18, W - 36, H * .6, 14); x.clip();
+    if (im) { const s = Math.max((W - 36) / im.width, (H * .6) / im.height); x.drawImage(im, 18 + (W - 36 - im.width * s) / 2, 18 + (H * .6 - im.height * s) / 2, im.width * s, im.height * s); }
+    else { x.fillStyle = '#0d2b2e'; x.fillRect(18, 18, W - 36, H * .6); }
+    x.restore();
+    x.fillStyle = '#eef4ef'; x.font = '44px Anton, Impact, sans-serif'; x.textBaseline = 'alphabetic'; x.fillText(c.r.label, 26, H * .6 + 70);
+    const tag = cell.state === 'escaped' ? 'ESCAPED' : cell.state === 'next' ? 'START HERE' : c.kind === 'soon' ? 'COMING SOON' : 'ENTER';
+    x.font = '600 24px Inter, sans-serif'; x.fillStyle = cell.state === 'escaped' ? '#f2c14e' : cell.state === 'next' ? '#3fd7b0' : '#93ada8';
+    x.fillText(`ROOM ${c.no} · ${tag}`, 28, H * .6 + 108);
+  } else if (c.kind === 'start' || c.kind === 'exit') {
+    const exit = c.kind === 'exit';
+    x.fillStyle = exit ? '#0e5c2e' : 'rgba(242,193,78,.12)'; roundRect(x, W / 2 - 150, H / 2 - 70, 300, 120, 12); x.fill();
+    x.lineWidth = 5; x.strokeStyle = exit ? '#7df0b5' : '#f2c14e'; x.stroke();
+    x.fillStyle = exit ? '#eafff2' : '#f2c14e'; x.font = '84px Anton, Impact, sans-serif'; x.textAlign = 'center'; x.fillText(exit ? 'EXIT' : 'START', W / 2, H / 2 + 30);
+    x.font = '600 24px Inter, sans-serif'; x.fillStyle = '#93ada8'; x.fillText(exit ? 'the way out' : 'you wake up here', W / 2, H / 2 + 100); x.textAlign = 'left';
+  } else {
+    x.setLineDash([14, 10]); x.lineWidth = 4; x.strokeStyle = 'rgba(147,173,168,.6)'; roundRect(x, 40, 40, W - 80, H - 80, 16); x.stroke(); x.setLineDash([]);
+    x.fillStyle = 'rgba(147,173,168,.85)'; x.textAlign = 'center'; x.font = '70px Inter, sans-serif'; x.fillText('+', W / 2, H / 2 + 6);
+    x.font = '600 24px Inter, sans-serif'; x.fillText('Open slot', W / 2, H / 2 + 56); x.font = '20px Inter, sans-serif';
+    x.fillText(mp.role === 'solo' ? 'host a game to add a room' : 'add your room here', W / 2, H / 2 + 88); x.textAlign = 'left';
+  }
+  tex.needsUpdate = true;
+}
+const padGeo = new THREE.BoxGeometry(2.0, .06, 2.0);
+function dashedSquare(w, col, op) {
+  const g = new THREE.BufferGeometry(), pts = [], h = w / 2;
+  const edge = (ax, az, bx, bz) => { const n = 9; for (let i = 0; i < n; i++) { const t0 = i / n, t1 = (i + .55) / n; pts.push(ax + (bx - ax) * t0, 0, az + (bz - az) * t0, ax + (bx - ax) * t1, 0, az + (bz - az) * t1); } };
+  edge(-h, -h, h, -h); edge(h, -h, h, h); edge(h, h, -h, h); edge(-h, h, -h, -h);
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3));
+  return new THREE.LineSegments(g, new THREE.LineBasicMaterial({ color: col, transparent: true, opacity: op }));
+}
+function dashedLine(a, b, col, op) {
+  const g = new THREE.BufferGeometry(), pts = [], n = Math.max(3, Math.round(a.distanceTo(b) / .22));
+  for (let i = 0; i < n; i++) { const p0 = a.clone().lerp(b, i / n), p1 = a.clone().lerp(b, (i + .5) / n); pts.push(p0.x, p0.y, p0.z, p1.x, p1.y, p1.z); }
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3));
+  return new THREE.LineSegments(g, new THREE.LineBasicMaterial({ color: col, transparent: true, opacity: op }));
+}
+const glowTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'); const g = x.createRadialGradient(32, 32, 0, 32, 32, 32);
+  g.addColorStop(0, 'rgba(255,246,216,1)'); g.addColorStop(.3, 'rgba(242,193,78,.8)'); g.addColorStop(1, 'rgba(242,193,78,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(c); })();
+
+function cellXZ(i) { const [r, c] = pos(i), rows = Math.ceil(order.length / COLS); return [BX + (c - (COLS - 1) / 2) * S, BZ + (r - (rows - 1) / 2) * S]; }
+function rebuild() {
+  if (typeof order === 'undefined' || !order.length) return;
+  board.clear(); cards = []; cells3 = [];
+  const done = escapedSet(); let nextFound = false;
+  order.forEach((c, i) => {
+    const [x, z] = cellXZ(i);
+    let state = '';
+    if (c.kind === 'room') { if (done.has(c.r.key)) state = 'escaped'; else if (!nextFound) { state = 'next'; nextFound = true; } }
+    const cell = { c, i, x, z, state }; cells3.push(cell);
+    if (c.kind === 'exit') { const g = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: 0x7df0b5, transparent: true, opacity: .55, depthWrite: false, blending: THREE.AdditiveBlending })); g.scale.set(3.2, 3.2, 1); g.position.set(x, PY + .2, z); board.add(g); }
+    // the picture above the tile
+    const cv = document.createElement('canvas'); cv.width = 400; cv.height = 340;
+    const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
+    const small = c.kind === 'slot';
+    const card = new THREE.Mesh(new THREE.PlaneGeometry(small ? 1.25 : 1.62, small ? 1.06 : 1.38), new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, opacity: small ? .55 : .93, side: THREE.DoubleSide }));
+    card.rotation.x = -Math.PI / 2;
+    const hasSplat = c.kind === 'room' && MINI[roomNo(c.r)];
+    card.position.set(x, PY, z); card.renderOrder = 6;
+    card.userData = { cell, base: card.position.y }; card.renderOrder = 5;
+    board.add(card); cards.push(card); cardTex(cell, tex);
+    // thin gold posts from the tile corners up to the picture: the picture floats over its room
+    cell.w = small ? 1.25 : 1.62; cell.d = small ? 1.06 : 1.38;
+  });
+  // corridors: solid where both ends exist, dashed through open slots — room for more rooms
+  for (let i = 0; i < order.length - 1; i++) {
+    const a = cells3[i], b = cells3[i + 1], A = new THREE.Vector3(a.x, PY, a.z), B = new THREE.Vector3(b.x, PY, b.z);
+    const dir = B.clone().sub(A).normalize(); A.addScaledVector(dir, .82); B.addScaledVector(dir, -.82);
+    const slot = a.c.kind === 'slot' || b.c.kind === 'slot';
+    if (slot) board.add(dashedLine(A, B, 0x93ada8, .5));
+    else { const t = new THREE.Mesh(new THREE.BoxGeometry(.07, .03, A.distanceTo(B)), new THREE.MeshBasicMaterial({ color: 0x3fd7b0, transparent: true, opacity: .75 }));
+      t.position.copy(A).lerp(B, .5); t.lookAt(B); board.add(t); }
+  }
+  // a faint extra row of empty slots: the grid can grow
+  const rows = Math.ceil(order.length / COLS);
+  for (let c = 0; c < COLS; c++) { const x = BX + (c - (COLS - 1) / 2) * S, z = BZ + (rows - (rows - 1) / 2) * S;
+    { const q = dashedSquare(1.5, 0x93ada8, .22); q.position.set(x, PY, z); board.add(q); }
+    if (c < COLS - 1) board.add(dashedLine(new THREE.Vector3(x + .8, PY, z), new THREE.Vector3(x + S - .8, PY, z), 0x93ada8, .22)); }
+  board.add(dashedLine(new THREE.Vector3(cells3[order.length - 1].x, PY, cells3[order.length - 1].z + .6), new THREE.Vector3(cells3[order.length - 1].x, PY, cells3[order.length - 1].z + S - .8), 0x93ada8, .22));
+  { const rowsN = Math.ceil(order.length / COLS); const sheet = new THREE.Mesh(new THREE.PlaneGeometry(COLS * S + .4, rowsN * S + .4), new THREE.MeshBasicMaterial({ color: 0x3fd7b0, transparent: true, opacity: .035, depthWrite: false, side: THREE.DoubleSide }));
+    sheet.rotation.x = -Math.PI / 2; sheet.position.set(BX, PY - .01, BZ); board.add(sheet);
+    const edge = new THREE.LineSegments(new THREE.EdgesGeometry(sheet.geometry), new THREE.LineBasicMaterial({ color: 0xf2c14e, transparent: true, opacity: .25 })); edge.rotation.x = -Math.PI / 2; edge.position.copy(sheet.position); board.add(edge); }
+  // the way out (A*), drawn as you scroll
+  const res = astar(); routePts = (res.path || []).map(i => new THREE.Vector3(cells3[i].x, PY + .03, cells3[i].z));
+  window.__route = res;
+  if (routePts.length > 1) {
+    const curve = new THREE.CatmullRomCurve3(routePts, false, 'catmullrom', 0); routeLen = curve.getLength();
+    routeMesh = new THREE.Mesh(new THREE.TubeGeometry(curve, routePts.length * 40, .045, 8, false), new THREE.MeshBasicMaterial({ color: 0xf2c14e, transparent: true, opacity: .95, depthTest: false }));
+    routeMesh.renderOrder = 7; routeMesh.userData.curve = curve; board.add(routeMesh);
+    runner = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })); runner.scale.set(1.1, 1.1, 1); board.add(runner);
+  }
+  buildBlocks(cells3);
+}
+// ---------------------------------------------------------------- a block of dots right under every picture (like the first preview)
+const blockMat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+  uniforms: { t: { value: 0 }, gather: { value: 1 }, pr: { value: renderer.getPixelRatio() } },
+  vertexShader: `attribute vec3 color; attribute vec4 rnd; uniform float t, gather, pr; varying vec3 vC; varying float vA;
+    void main() {
+      float g = smoothstep(rnd.w * .4, .6 + rnd.w * .4, gather);
+      vec3 p = position + (rnd.xyz * 2. - 1.) * (1. - g) * 4.;
+      p += vec3(sin(t * .8 + rnd.x * 50.), cos(t * .7 + rnd.y * 50.), sin(t * .6 + rnd.z * 50.)) * .006;
+      vC = color; vA = g * (.7 + .3 * sin(t * 2. + rnd.w * 40.));
+      vec4 mv = modelViewMatrix * vec4(p, 1.); gl_Position = projectionMatrix * mv;
+      gl_PointSize = clamp((2.6 + rnd.x * 2.4) * pr * 3.6 / -mv.z, 1.2, 5. * pr); }`,
+  fragmentShader: `varying vec3 vC; varying float vA; void main() { vec2 c = gl_PointCoord * 2. - 1.; float r = dot(c, c); if (r > 1.) discard; gl_FragColor = vec4(vC * 1.7, vA * (1. - r * r)); }` });
+let blockToken = 0;
+async function pixels(src) { const im = src ? await img(src) : null; if (!im) return null;
+  const cv = document.createElement('canvas'); cv.width = 80; cv.height = 68; const x = cv.getContext('2d');
+  const s = Math.max(80 / im.width, 68 / im.height); x.drawImage(im, (80 - im.width * s) / 2, (68 - im.height * s) / 2, im.width * s, im.height * s);
+  return x.getImageData(0, 0, 80, 68).data; }
+async function buildBlocks(list) {
+  const tok = ++blockToken, P = [], Cc = [], R = [], col = new THREE.Color(), H = PY - FY - .02;
+  for (const cell of list) {
+    const k = cell.c.kind, slot = k === 'slot';
+    const pix = (k === 'room' || k === 'soon') ? await pixels(cell.c.r.img) : null;
+    if (tok !== blockToken) return;
+    const W = cell.w, D = cell.d, nTop = slot ? 300 : 2600, nSide = slot ? 900 : 5200;
+    const side = cell.state === 'escaped' ? [C.gold, C.amber] : k === 'exit' ? [new THREE.Color('#7df0b5'), C.teal] : k === 'start' ? [C.gold, C.blue] : slot ? [new THREE.Color('#5d7470'), new THREE.Color('#3a4a48')] : [C.teal, C.blue];
+    for (let n = 0; n < nTop; n++) {                     // top face, right under the picture: the picture's own colours
+      const u = Math.random(), v = Math.random();
+      P.push(cell.x + (u - .5) * W, FY + H - Math.random() * .04, cell.z + (v - .5) * D);
+      if (pix) { const o = ((Math.min(67, v * 68 | 0)) * 80 + Math.min(79, u * 80 | 0)) * 4; col.setRGB(pix[o] / 255, pix[o + 1] / 255, pix[o + 2] / 255, THREE.SRGBColorSpace); col.multiplyScalar(.9); }
+      else col.copy(side[0]).multiplyScalar(slot ? .35 : .8);
+      Cc.push(col.r, col.g, col.b); R.push(Math.random(), Math.random(), Math.random(), Math.random());
+    }
+    for (let n = 0; n < nSide; n++) {                    // the four sides: dots thinning out towards the floor
+      const f = Math.random() * (W + D) * 2; let px, pz;
+      if (f < W) { px = f - W / 2; pz = D / 2; } else if (f < W + D) { px = W / 2; pz = f - W - D / 2; } else if (f < 2 * W + D) { px = f - W - D - W / 2; pz = -D / 2; } else { px = -W / 2; pz = f - 2 * W - D - D / 2; }
+      const h = Math.pow(Math.random(), .6);              // more dots near the top
+      P.push(cell.x + px + (Math.random() - .5) * .03, FY + H * h, cell.z + pz + (Math.random() - .5) * .03);
+      col.copy(side[Math.random() < .25 ? 1 : 0]); if (!slot && Math.random() < .08) col.copy(C.amber);
+      col.multiplyScalar((slot ? .35 : 1.1) * (.3 + .7 * h)); Cc.push(col.r, col.g, col.b); R.push(Math.random(), Math.random(), Math.random(), Math.random());
+    }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(Cc, 3)); g.setAttribute('rnd', new THREE.Float32BufferAttribute(R, 4));
+  const pts = new THREE.Points(g, blockMat); pts.frustumCulled = false; pts.renderOrder = 1; board.add(pts);
+}
+// keep the 3D grid in step with the game
+const _build = window.build; window.build = function () { const r = _build.apply(this, arguments); setTimeout(rebuild, 40); return r; };
+rebuild();
+// venues scanned with the pipeline (deploy.py writes venue/index.json) fill the next open slots on the grid
+fetch('venue/index.json', { cache: 'no-store' }).then(r => r.ok ? r.json() : []).then(list => {
+  let added = 0;
+  for (const v of list || []) if (!BASE_ROOMS.some(b => b.key === v.key)) { BASE_ROOMS.push({ key: v.key, label: v.label, href: v.href, img: v.img, dims: v.dims, venue: true }); added++; }
+  if (added) window.build();
+}).catch(() => {});
+
+// ---------------------------------------------------------------- hover + click on the 3D tiles
+const ray = new THREE.Raycaster(), mouse = new THREE.Vector2(); let hover = null;
+function pick(e) { mouse.set(e.clientX / innerWidth * 2 - 1, -(e.clientY / innerHeight) * 2 + 1); ray.setFromCamera(mouse, camera); const h = ray.intersectObjects(cards, false)[0]; return h ? h.object : null; }
+addEventListener('pointermove', e => {
+  if (!onBoard) { if (hover) { hover = null; $$('tip').style.display = 'none'; } return; }
+  if (e.target.closest && e.target.closest('.col > *, .fix, #lens')) { hover = null; $$('tip').style.display = 'none'; return; }
+  hover = pick(e); const tip = $$('tip');
+  if (hover) { const c = hover.userData.cell.c; tip.style.display = 'block'; tip.style.left = (e.clientX + 16) + 'px'; tip.style.top = (e.clientY + 16) + 'px';
+    tip.textContent = c.kind === 'room' ? 'Play ' + c.r.label + (c.r.dims ? ' · ' + c.r.dims : '') : c.kind === 'soon' ? c.r.label + ' · coming soon' : c.kind === 'slot' ? (mp.role === 'solo' ? 'Open slot: host a game to add a room' : 'Add your room here') : c.kind === 'exit' ? 'The way out' : 'Start'; }
+  else tip.style.display = 'none';
+  $$('lens').classList.toggle('small', !!hover);
+});
+addEventListener('click', e => {
+  if (!onBoard || (e.target.closest && e.target.closest('.col > *, .fix, a, button, input, .modal, .win, #play'))) return;
+  const h = pick(e); if (!h) return; const c = h.userData.cell.c;
+  if (c.kind === 'room') openRoom(c.r); else if (c.kind === 'slot' && mp.role !== 'solo') openAdd(); else if (c.kind === 'slot') { showTab('mp'); toRun(); }
+});
+
+// ---------------------------------------------------------------- magnifying-glass pointer
+const LENS_R = 90, ZOOM = 2.3;
+const rt = new THREE.WebGLRenderTarget(1, 1); const lensCam = camera.clone();
+const oScene = new THREE.Scene(), oCam = new THREE.OrthographicCamera(0, 1, 1, 0, -1, 1);
+const lensQuad = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.ShaderMaterial({ transparent: true, depthTest: false, uniforms: { map: { value: rt.texture } },
+  vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.); }',
+  fragmentShader: `uniform sampler2D map; varying vec2 vUv; void main(){ vec2 c = vUv * 2. - 1.; float r = length(c); if (r > 1.) discard;
+    vec4 s = texture2D(map, c * (1. - .18 * (1. - r * r)) * .5 + .5);
+    vec3 bg = vec3(.016, .043, .047); vec3 col = mix(bg, s.rgb / max(s.a, .001), clamp(s.a, 0., 1.));
+    gl_FragColor = vec4(col * (1. - .35 * smoothstep(.7, 1., r)), 1.); }` })); oScene.add(lensQuad);
+let mx = innerWidth * .62, my = innerHeight * .45; const lensOn = !MOBILE && (matchMedia('(pointer: fine)').matches || CAPTURE);
+if (lensOn) { document.body.classList.add('lensy'); $$('lens').style.display = 'block'; }
+addEventListener('pointermove', e => { mx = e.clientX; my = e.clientY; });
+document.addEventListener('mouseover', e => { if (!hover) $$('lens').classList.toggle('small', !!(e.target.closest && e.target.closest('a, button, input, .results, .tabs'))); });
+
+function resize() { const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix();
+  const pr = renderer.getPixelRatio(); rt.setSize(LENS_R * 2 * pr, LENS_R * 2 * pr); oCam.right = w; oCam.top = h; oCam.updateProjectionMatrix(); }
+addEventListener('resize', resize); resize();
+
+// ---------------------------------------------------------------- scroll → camera, dots, route
+function readScroll() { const y = scrollY;
+  for (let i = 0; i < secs.length; i++) { const top = secs[i].offsetTop, h = secs[i].offsetHeight; if (y < top + h || i === secs.length - 1) return i + Math.min(1, Math.max(0, (y - top) / h)); } return 0; }
+const sm = (a, b, x) => { x = Math.min(1, Math.max(0, (x - a) / (b - a))); return x * x * (3 - 2 * x); };
+const V = (x, y, z) => new THREE.Vector3(x, y, z);
+function poses() {
+  const portrait = camera.aspect < 1, k = portrait ? 2.1 : 1;
+  return {
+    P0: [V(0, portrait ? 1.2 : .2, portrait ? 17 : 10), V(MOBILE ? 0 : 1.2, portrait ? .6 : 0, 0)],
+    P1: [V(CX, portrait ? CY - .2 : -.2, .9), V(CX, portrait ? CY - .35 : -.35, -6)],
+    P2: portrait ? [V(BX + .5, FY + 15, BZ + 21), V(BX, FY + 1.5, BZ - 4.5)] : [V(BX + .6 * k, FY + 7.4 * k, BZ + 11.6 * k), V(BX - 1.5, FY + .4, BZ - .2)],
+    // straight above the board (a hair of tilt keeps "up" pointing away from you), board on the right of the text
+    PT: portrait ? [V(BX, PY + 31, BZ - 5.2), V(BX, PY, BZ - 5.9)] : [V(BX - 2.7, PY + 15, BZ + 1.6), V(BX - 2.7, PY, BZ + 1.05)],
+    P3: [V(0, portrait ? 1.2 : .2, portrait ? -43 : -50), V(MOBILE ? 0 : 1.2, portrait ? .6 : 0, -60)],
+  };
+}
+const camPos = V(0, 0, 0), camLook = V(0, 0, 0);
+function lerpPose(a, b, x) { camPos.lerpVectors(a[0], b[0], x); camLook.lerpVectors(a[1], b[1], x); }
+let spS = FROM_DOOR ? 1.86 : 0, onBoard = false; const ARRIVE = FROM_DOOR ? performance.now() / 1000 : -99;
+const tmpV = V(0, 0, 0);
+function frame(t, dt) {
+  const sp = readScroll(); spS += (sp - spS) * Math.min(1, dt * (CAPTURE ? 60 : 7)); const p = spS;
+  const Q = poses();
+  // camera: in front of the door → into the doorway → down over the grid → on to the sculptures
+  if (p < 1.0) lerpPose(Q.P0, Q.P0, 0);
+  else if (p < 1.85) lerpPose(Q.P0, Q.P1, sm(1.0, 1.85, p));
+  else if (p < 2.45) lerpPose(Q.P1, Q.P2, sm(1.85, 2.45, p));
+  else if (p < 2.42) lerpPose(Q.P2, Q.P2, 0);                    // land on the grid, seen from the side
+  else if (p < 2.6) lerpPose(Q.P2, Q.PT, sm(2.42, 2.6, p));     // scroll on: rise to a top view
+  else if (p < 2.8) lerpPose(Q.PT, Q.PT, 0);                    // read the board while A* walks it
+  else if (p < 3.3) lerpPose(Q.PT, Q.P3, sm(2.8, 3.3, p));
+  else lerpPose(Q.P3, Q.P3, 0);
+  const calm = 1 - sm(1.0, 1.4, p) * (1 - sm(3.4, 3.6, p));      // pointer parallax only away from the doorway/grid flight
+  const still = 1 - sm(2.42, 2.6, p) * (1 - sm(2.8, 3.0, p));    // keep the top view steady
+  camPos.x += ((mx / innerWidth - .5) * .45 + Math.sin(t * .2) * .12) * (calm * .8 + .2) * still;
+  camPos.y += -(my / innerHeight - .5) * .25 * (calm * .8 + .2) * still;
+  camera.position.copy(camPos); camera.lookAt(camLook);
+  onBoard = p > 2.2 && p < 2.84;
+  // dots
+  const [k, f] = morphAt(p); if (k !== seg) load(k);
+  mat.uniforms.f.value = f; mat.uniforms.t.value = t;
+  mat.uniforms.alpha.value = (1 - sm(1.62, 1.86, p)) + sm(2.85, 3.2, p);
+  cloud.visible = mat.uniforms.alpha.value > .01;
+  cloud.position.set(CX, p < 2.5 ? CY : CY, p < 2.5 ? 0 : -60);
+  cloud.rotation.y = (Math.sin(t * .25) * .35 + (mx / innerWidth - .5) * .5) * (1 - sm(.9, 1.3, p) * (1 - sm(2.6, 2.9, p)));
+  cloud.rotation.x = (my / innerHeight - .5) * .2 * (p > 2.5 ? 1 : 1 - sm(.9, 1.3, p));
+  $$('flash').style.opacity = Math.max(sm(1.6, 1.8, p) * (1 - sm(1.8, 2.05, p)) * .6, 1 - (performance.now() / 1000 - ARRIVE) / 1.2).toFixed(3);
+  // grid: fade in after the door, route traced with the scroll
+  board.visible = p > 1.6 && p < 3.6; blockMat.uniforms.t.value = t; blockMat.uniforms.gather.value = sm(1.75, 2.4, p);
+  const rp = sm(2.56, 2.78, p);
+  if (routeMesh) { const idx = routeMesh.geometry.index.count; routeMesh.geometry.setDrawRange(0, Math.floor(idx * rp / 6) * 6); routeMesh.visible = rp > .002;
+    routeMesh.userData.curve.getPointAt(Math.min(.999, rp), tmpV); runner.position.copy(tmpV); runner.position.y += .08; runner.visible = rp > .002 && rp < .999;
+    runner.scale.setScalar(1 + .25 * Math.sin(t * 6)); }
+  cards.forEach(cd => { cd.position.y = PY + (cd === hover ? .12 : 0); cd.scale.setScalar(cd === hover ? 1.06 : 1); });
+  // route readout
+  const res = window.__route; if (res && res.path) {
+    $$('routeBar').style.width = (rp * 100).toFixed(1) + '%';
+    const n = res.path.length - 1;
+    const txt = rp > .995 ? `You're out. A* checked <b>${res.seen.length}</b> tiles; the way out is <b>${n}</b> corridors long.`
+      : rp > .01 ? `A* is walking the corridors… <b>${Math.round(rp * n)}</b> of <b>${n}</b>` : 'Tap a room to play it. Keep scrolling to see the way out.';
+    if ($$('escNote').innerHTML !== txt) $$('escNote').innerHTML = txt;
+  }
+  const dpos = dust.geometry.attributes.position; for (let i = 0; i < dpos.count; i++) { let y = dpos.getY(i) + dt * .08; if (y > 6) y = -6; dpos.setY(i, y); } dpos.needsUpdate = true;
+  const si = Math.min(secs.length - 1, Math.floor(p + .05));
+  document.querySelectorAll('#steps a').forEach(a => a.classList.toggle('on', +a.dataset.i === si));
+  $$('bar').firstChild.style.width = (Math.min(1, p / (secs.length - .3)) * 100) + '%';
+  // draw
+  renderer.setRenderTarget(null); renderer.clear(); renderer.render(scene, camera);
+  if (lensOn) { const W = innerWidth, H = innerHeight; lensCam.copy(camera);
+    lensCam.setViewOffset(W * ZOOM, H * ZOOM, mx * ZOOM - LENS_R, my * ZOOM - LENS_R, LENS_R * 2, LENS_R * 2); lensCam.updateProjectionMatrix();
+    renderer.setRenderTarget(rt); renderer.setClearColor(0, 0); renderer.clear(); renderer.render(scene, lensCam); renderer.setRenderTarget(null);
+    lensQuad.scale.set(LENS_R * 2, LENS_R * 2, 1); lensQuad.position.set(mx, H - my, 0); renderer.clearDepth(); renderer.render(oScene, oCam);
+    $$('lens').style.left = mx + 'px'; $$('lens').style.top = my + 'px'; }
+}
+if (CAPTURE) window.__step = (t, dt, x, y) => { if (x != null) { mx = x; my = y; } frame(t, dt); };
+else { let last = performance.now(); renderer.setAnimationLoop(now => { const dt = Math.min(.05, (now - last) / 1000); last = now; frame(now / 1000, dt); }); }
+</script>
+
+</body>
+</html>

@@ -1,0 +1,224 @@
+zip missing or broken: redoing camera poses from the videos
+1366 frames; 79.5% placed; 0.437 px; GLOMAP (global); features 22 s, matching 174 s, mapping 493 s -> CHECK
+frames used: 988 of 1086 (dropped 98 with under 80 matched points, 4 placed far outside the room)
+988 images loaded (864 train, 124 held out for the quality check) in 14 s
+scene size 9.09 (camera spread)
+123,041 COLMAP points + 61,520 random points filling the room box
+   step      0/15000  splats   184,561  loss 0.5906  train PSNR 5.3 dB (avg of last 50 checks)  0.0 min  (~545 min left)  GPU 3.1 GB
+   step   1000/15000  splats   235,549  loss 0.1940  train PSNR 11.0 dB (avg of last 50 checks)  0.2 min  (~3 min left)  GPU 3.1 GB
+   step   2000/15000  splats   383,678  loss 0.0568  train PSNR 18.8 dB (avg of last 50 checks)  0.4 min  (~3 min left)  GPU 3.1 GB
+   step   3000/15000  splats   624,966  loss 0.1006  train PSNR 20.0 dB (avg of last 50 checks)  0.8 min  (~3 min left)  GPU 3.1 GB
+   step   4000/15000  splats 1,000,000  loss 0.1584  train PSNR 19.8 dB (avg of last 50 checks)  1.2 min  (~3 min left)  GPU 3.1 GB
+   step   5000/15000  splats 1,000,000  loss 0.1534  train PSNR 18.6 dB (avg of last 50 checks)  1.8 min  (~4 min left)  GPU 3.1 GB
+   step   6000/15000  splats 1,000,000  loss 0.1241  train PSNR 18.7 dB (avg of last 50 checks)  2.4 min  (~4 min left)  GPU 3.1 GB
+   step   7000/15000  splats 1,000,000  loss 0.1341  train PSNR 18.5 dB (avg of last 50 checks)  3.1 min  (~3 min left)  GPU 3.1 GB
+   step   8000/15000  splats 1,000,000  loss 0.1245  train PSNR 18.0 dB (avg of last 50 checks)  3.8 min  (~3 min left)  GPU 3.1 GB
+   step   9000/15000  splats 1,000,000  loss 0.0823  train PSNR 18.1 dB (avg of last 50 checks)  4.7 min  (~3 min left)  GPU 3.1 GB
+   step  10000/15000  splats 1,000,000  loss 0.1954  train PSNR 18.3 dB (avg of last 50 checks)  5.7 min  (~3 min left)  GPU 3.1 GB
+   step  11000/15000  splats 1,000,000  loss 0.0811  train PSNR 18.0 dB (avg of last 50 checks)  6.6 min  (~2 min left)  GPU 3.1 GB
+   step  12000/15000  splats 1,000,000  loss 0.0827  train PSNR 18.0 dB (avg of last 50 checks)  7.5 min  (~2 min left)  GPU 3.1 GB
+   step  13000/15000  splats 1,000,000  loss 0.0529  train PSNR 20.0 dB (avg of last 50 checks)  8.4 min  (~1 min left)  GPU 3.1 GB
+   step  14000/15000  splats 1,000,000  loss 0.0353  train PSNR 22.7 dB (avg of last 50 checks)  9.2 min  (~1 min left)  GPU 3.1 GB
+   step  14999/15000  splats 1,000,000  loss 0.0309  train PSNR 22.7 dB (avg of last 50 checks)  10.0 min  (~0 min left)  GPU 3.1 GB
+trained 1,000,000 splats in 10.0 min; held-out PSNR 22.9 dB (good: 25+); needles 0.36% of splats; peak GPU 3.1 GB
+marker seen in 69 frames: 1.4582 m per unit (spread 0.2%); its edges come out [0.181, 0.1789, 0.1806, 0.1795] m
+   loaded 1,000,000 splats
+   dropped 4 cameras placed far outside the room
+   1082 cameras; gravity agreement 0.89 (1 = every frame held perfectly upright)
+   floor found; gravity vs floor normal differ by 3.1 deg (floor wins)
+   walls squared to the axes, yaw 6.60 deg (line strength 1.71; under 1.3 means no clear walls)
+   scale 1.4582 m/unit from printed marker
+   room 21.08 x 14.13 x 5.51 m; kept 95% of splats
+   floaters removed: 56,028 (haze 6,078, islands 44,426, lone 5,204, on the camera path 320)
+   wrote /content/corridor/out/room.splat: 179,903 splats, 6 MB in 4.1 s
+   walls map 217x148 cells; walkable 79% of the box; start (-6.39, -1.72) with 4.00 m clearance
+frames used: 988 of 1086 (dropped 98 with under 80 matched points, 4 placed far outside the room)
+   cameras lined up with the room: median 0.0 cm off
+   depth rendered for 988 of 988 frames
+   [3dgs] voxel grid 849x232x571 at 2.5 cm
+   [3dgs] flattened onto planes: floors 19 (42,235 points), walls x 14 (20,601 points), walls z 18 (43,732 points)
+   [3dgs] mesh 399,999 triangles (8.4 MB) in 169 s; accuracy: median 3.96 cm from the measured points, 57.9% within 5 cm
+   walk levels from the mesh: 2540 walkable cells, 287 with a floor above another, heights [-0.15, 1.63] m
+   (mesh walk levels skipped: only 2540 walkable cells vs 25256 on the 2D map)
+   on the Escape Grid as 'Corridor' (venue/index.json, 1 venue room(s))
+   AR: ar.html?room=ar/corridor.json  (0 places, 0 riddles)
+   deployed: room.html?venue=venue/corridor.json  (scan 6 MB)
+website files: corridor_ADD_TO_SITE.zip on Drive: unzip it INTO the website folder (replace when asked), then deploy the whole folder
+(route check skipped: [Errno 2] No such file or directory: '/content/site_add_corridor/venue/corridor_objects.json')
+room {'w': np.float64(21.08), 'd': np.float64(14.13), 'h': 5.51} m, scale from printed marker, clean-up 214 s
+DONE in 29.2 min
+TIMINGS for the pitch: camera poses 14.5 min (features 22 s, matching 174 s, mapping 493 s) | training 10.0 min | clean-up + walls + site files 3.6 min | total 29.2 min
+All saved to Drive.
+{
+ "staircase": {
+  "sfm": {
+   "extract_s": 12,
+   "match_s": 94,
+   "map_s": 352,
+   "mapper": "GLOMAP (global)",
+   "loop_closure": true,
+   "models": 3,
+   "registered": 384,
+   "reproj_px": 0.507,
+   "frames": 430,
+   "placed_pct": 89.3
+  },
+  "sfm_s": 524,
+  "train": {
+   "images": 350,
+   "steps": 12000,
+   "splats": 1500000,
+   "train_s": 2616,
+   "total_s": 2638,
+   "psnr_heldout": 29.03,
+   "peak_gpu_gb": 2.2,
+   "ply_mb": 372
+  },
+  "room": {
+   "dims": {
+    "w": 7.77,
+    "d": 1.9,
+    "h": 5.24
+   },
+   "scale": "printed marker",
+   "seconds": 28
+  },
+  "done": true,
+  "total_s": 3210
+ },
+ "stairflight": {
+  "sfm": {
+   "extract_s": 22,
+   "match_s": 187,
+   "map_s": 1120,
+   "mapper": "GLOMAP (global)",
+   "loop_closure": true,
+   "models": 1,
+   "registered": 554,
+   "reproj_px": 0.501,
+   "frames": 625,
+   "placed_pct": 88.6
+  },
+  "sfm_s": 1606,
+  "train": {
+   "images": 466,
+   "steps": 12000,
+   "splats": 1500000,
+   "train_s": 445,
+   "total_s": 471,
+   "psnr_heldout": 31.3,
+   "peak_gpu_gb": 2.2,
+   "ply_mb": 372
+  },
+  "room": {
+   "dims": {
+    "w": 2.74,
+    "d": 5.67,
+    "h": 4.16
+   },
+   "scale": "printed marker",
+   "seconds": 38
+  },
+  "done": true,
+  "total_s": 518
+ },
+ "floor3": {
+  "sfm": {
+   "extract_s": 22,
+   "match_s": 294,
+   "map_s": 279,
+   "mapper": "GLOMAP (global)",
+   "loop_closure": true,
+   "models": 16,
+   "registered": 721,
+   "reproj_px": 0.677,
+   "frames": 1201,
+   "placed_pct": 60.0
+  },
+  "sfm_s": 1191,
+  "train": {
+   "images": 524,
+   "steps": 5000,
+   "splats": 300000,
+   "train_s": 61,
+   "total_s": 80,
+   "needles_pct": 0.23,
+   "mode": "3dgs",
+   "pose_shift": null,
+   "psnr_heldout": 21.68,
+   "psnr_eval": null,
+   "n_eval": null,
+   "peak_gpu_gb": 1.5,
+   "ply_mb": 74
+  }
+ },
+ "floor3b": {
+  "train": {
+   "images": 524,
+   "steps": 12000,
+   "splats": 800000,
+   "train_s": 365,
+   "total_s": 379,
+   "needles_pct": 0.24,
+   "mode": "3dgs",
+   "pose_shift": null,
+   "psnr_heldout": 22.2,
+   "psnr_eval": null,
+   "n_eval": null,
+   "peak_gpu_gb": 1.5,
+   "ply_mb": 198
+  },
+  "room": {
+   "dims": {
+    "w": 70.09,
+    "d": 53.67,
+    "h": 13.75
+   },
+   "scale": "SOP camera height guess (1.0444420760950655 m): NOT RELIABLE, measure something",
+   "seconds": 10
+  },
+  "total_s": 20,
+  "done": true
+ },
+ "corridor": {
+  "sfm": {
+   "extract_s": 22,
+   "match_s": 174,
+   "map_s": 493,
+   "mapper": "GLOMAP (global)",
+   "loop_closure": true,
+   "models": 2,
+   "registered": 1086,
+   "reproj_px": 0.437,
+   "frames": 1366,
+   "placed_pct": 79.5
+  },
+  "sfm_s": 869,
+  "train": {
+   "images": 988,
+   "steps": 15000,
+   "splats": 1000000,
+   "train_s": 602,
+   "total_s": 633,
+   "needles_pct": 0.36,
+   "mode": "3dgs",
+   "pose_shift": null,
+   "psnr_heldout": 22.9,
+   "psnr_eval": null,
+   "n_eval": null,
+   "peak_gpu_gb": 3.1,
+   "ply_mb": 248
+  },
+  "room": {
+   "dims": {
+    "w": 21.08,
+    "d": 14.13,
+    "h": 5.51
+   },
+   "scale": "printed marker",
+   "seconds": 214
+  },
+  "done": true,
+  "total_s": 1751
+ }
+}

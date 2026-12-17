@@ -1,0 +1,49 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Floor 3 · Corridor + Auditorium · Namma Space</title>
+<style>
+body{margin:0;background:#0c2a2f;color:#eaf7f1;font-family:Inter,system-ui,sans-serif;min-height:100vh;display:flex;flex-direction:column;align-items:center}
+h1{margin:28px 0 4px;font-size:28px;letter-spacing:.02em} p.sub{margin:0 0 18px;color:#9fd9c7;font-size:15px;text-align:center;max-width:900px}
+#stage{position:relative;display:flex;gap:90px;align-items:center;padding:20px 30px}
+.room{position:relative;border:2px solid #2f5157;border-radius:14px;overflow:hidden;cursor:pointer;background:#17393f;transition:border-color .15s}
+.room:hover{border-color:#2bd673}.room img{display:block}
+.room .lab{position:absolute;left:10px;top:8px;background:rgba(8,38,43,.85);padding:4px 10px;border-radius:8px;font-weight:700}
+.door{position:absolute;width:16px;height:16px;margin:-8px 0 0 -8px;border-radius:50%;background:#2bd673;box-shadow:0 0 0 5px rgba(43,214,115,.3)}
+svg{position:absolute;left:0;top:0;pointer-events:none;overflow:visible}
+.btns{display:flex;gap:12px;flex-wrap:wrap;justify-content:center;margin:10px 0 30px}
+.btns a{color:#08262b;background:#2bd673;text-decoration:none;font-weight:700;padding:12px 18px;border-radius:12px}
+.btns a.alt{background:transparent;color:#eaf7f1;border:1px solid #2bd673}
+</style></head><body>
+<h1>Floor 3: Corridor + Auditorium</h1>
+<p class="sub">Two scans, one floor. The corridor's auditorium doors lead to the auditorium's back exit. Walk up to a door and press the button to go through.</p>
+<div id="stage">
+  <div class="room" id="cor" onclick="location.href='room.html?venue=venue/corridor.json'"><img id="cimg" src="venue/corridor_plan.png" alt="Corridor floor plan"><div class="lab">Corridor</div><div class="door" id="cd"></div></div>
+  <div class="room" id="aud" onclick="location.href='room.html?venue=venue/auditorium.json'"><img id="aimg" src="venue/auditorium_plan.png" alt="Auditorium floor plan"><div class="lab">Auditorium</div><div class="door" id="ad"></div></div>
+  <svg id="link"></svg>
+</div>
+<div class="btns">
+  <a href="room.html?venue=venue/corridor.json">Start in the corridor</a>
+  <a href="room.html?venue=venue/auditorium.json">Go to the auditorium</a>
+  <a class="alt" href="room.html?venue=venue/auditorium.json&game=1">Auditorium escape game</a>
+  <a class="alt" href="grid.html">Escape Grid board</a>
+  <a class="alt" href="index.html">Home</a>
+</div>
+<script>
+const PX = 24;
+const C = {"centerX": 0, "centerZ": 0, "size": 21.677}, A = {"centerX": 0, "centerZ": 0, "size": 12.59}, CD = [1.2, -5.0], AD = [-3.12, -5.74];
+const $ = id => document.getElementById(id);
+function place(img, map, dot, pt) {
+  const s = map.size * PX; img.width = s; img.height = s;
+  dot.style.left = ((pt[0] - map.centerX) / map.size + .5) * s + 'px'; dot.style.top = ((pt[1] - map.centerZ) / map.size + .5) * s + 'px';
+}
+function draw() {
+  place($('cimg'), C, $('cd'), CD); place($('aimg'), A, $('ad'), AD);
+  const stage = $('stage'), fit = Math.min(1, (innerWidth - 40) / ((C.size + A.size) * PX + 150));
+  stage.style.transform = 'scale(' + fit + ')'; stage.style.transformOrigin = 'top center';
+  const st = stage.getBoundingClientRect(), a = $('cd').getBoundingClientRect(), b = $('ad').getBoundingClientRect(), k = 1 / fit;
+  const x1 = (a.left + 8 - st.left) * k, y1 = (a.top + 8 - st.top) * k, x2 = (b.left + 8 - st.left) * k, y2 = (b.top + 8 - st.top) * k;
+  $('link').innerHTML = '<path d="M' + x1 + ' ' + y1 + ' C ' + (x1 + 120) + ' ' + (y1 - 90) + ', ' + (x2 - 120) + ' ' + (y2 - 90) + ', ' + x2 + ' ' + y2 +
+    '" stroke="#2bd673" stroke-width="4" fill="none" stroke-dasharray="10 8"/><text x="' + (x1 + x2) / 2 + '" y="' + (Math.min(y1, y2) - 70) +
+    '" fill="#2bd673" font-size="16" font-weight="700" text-anchor="middle">doors connect</text>';
+}
+addEventListener('load', draw); addEventListener('resize', draw);
+</script></body></html>

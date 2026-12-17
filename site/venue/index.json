@@ -1,0 +1,29 @@
+[
+ {
+  "slug": "staircase",
+  "key": "Staircase",
+  "label": "Staircase",
+  "href": "room.html?venue=venue/staircase.json",
+  "img": "venue/staircase_thumb.jpg",
+  "dims": "2.7 \u00d7 5.7 m",
+  "ar": "ar.html?room=ar/staircase.json"
+ },
+ {
+  "slug": "auditorium",
+  "key": "Auditorium",
+  "label": "Auditorium",
+  "href": "room.html?venue=venue/auditorium.json",
+  "img": "venue/auditorium_thumb.jpg",
+  "dims": "9.7 \u00d7 12.0 m",
+  "ar": "ar.html?room=ar/auditorium.json"
+ },
+ {
+  "slug": "corridor",
+  "key": "Corridor",
+  "label": "Corridor",
+  "href": "room.html?venue=venue/corridor.json",
+  "img": "venue/corridor_thumb.jpg",
+  "dims": "21.1 \u00d7 14.1 m",
+  "ar": "ar.html?room=ar/corridor.json"
+ }
+]
