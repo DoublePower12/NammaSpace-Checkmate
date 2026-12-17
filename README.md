@@ -7,8 +7,8 @@ Final submission for **Namma Space, Techfest IIT Bombay 2026**, by **Team CheckM
 - **Live site:** https://spiffy-begonia-2c1615.netlify.app/
 - **Pitch deck:** https://flying-lemur-qc8j6w.my.canva.site/checkmate-namma-space-finale-pitch
 
-| Auditorium | Auditorium plan | Corridor plan |
-|---|---|---|
+| Auditorium | Auditorium plan |
+|---|---|
 | ![Auditorium](docs/images/auditorium_thumb.jpg) | ![Auditorium floor plan](docs/images/auditorium_plan.png) |
 
 ## What it does
